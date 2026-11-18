@@ -1,0 +1,12 @@
+<Project>
+  <!--
+    BinaryFormatter must stay disabled at runtime: it can construct arbitrary types from data and
+    must never be used on untrusted input. The prebuild generated projects set
+    EnableUnsafeBinaryFormatterSerialization to true; this file is imported after the project body,
+    so it overrides that, and the runtimeconfig of every program gets the safe value.
+    Remove this override once bin/prebuild.dll is rebuilt from Prebuild/src (which no longer emits it).
+  -->
+  <PropertyGroup>
+    <EnableUnsafeBinaryFormatterSerialization>false</EnableUnsafeBinaryFormatterSerialization>
+  </PropertyGroup>
+</Project>
