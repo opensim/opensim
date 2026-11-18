@@ -6354,6 +6354,54 @@ namespace OpenSim.Region.ScriptEngine.Yengine
         {
             this.thrown = thrown;
         }
+
+        // Restoring from saved script state: the thrown value is filled in by the caller.
+        private readonly string restoredStackTrace;
+        private ScriptThrownException(string message, string stackTrace) : base(message)
+        {
+            restoredStackTrace = stackTrace;
+        }
+        public static ScriptThrownException Restore(string message, string stackTrace)
+        {
+            return new ScriptThrownException(message ?? string.Empty, stackTrace);
+        }
+        public override string StackTrace
+        {
+            get { return ScriptRestoredException.CombineStackTrace(restoredStackTrace, base.StackTrace); }
+        }
+    }
+
+    /**
+     * @brief An exception value restored from saved script state.
+     *        Scripts can keep caught exceptions in variables; when state is saved only their
+     *        type name, message and stack trace are kept, and this class gives them back.
+     *        The original type is deliberately not recreated, as the state data is untrusted.
+     */
+    public class ScriptRestoredException: Exception
+    {
+        public readonly string OriginalTypeName;
+        private readonly string restoredStackTrace;
+
+        public ScriptRestoredException(string originalTypeName, string message, string stackTrace)
+                : base(message ?? string.Empty)
+        {
+            OriginalTypeName = string.IsNullOrEmpty(originalTypeName) ? "Exception" : originalTypeName;
+            restoredStackTrace = stackTrace;
+        }
+
+        public override string StackTrace
+        {
+            get { return CombineStackTrace(restoredStackTrace, base.StackTrace); }
+        }
+
+        public static string CombineStackTrace(string restored, string current)
+        {
+            if(string.IsNullOrEmpty(restored))
+                return current ?? string.Empty;
+            if(string.IsNullOrEmpty(current))
+                return restored;
+            return restored + "\n" + current;
+        }
     }
 
     /**

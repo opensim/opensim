@@ -1940,6 +1940,12 @@
       <Reference name="OpenSim.Services.Interfaces"/>
       <Reference name="System.Drawing.Common"/>
 
+      <Files>
+        <Match pattern="*.cs" recurse="true">
+          <Exclude name="obj" pattern="obj"/>
+          <Exclude name="Tests" pattern="Tests"/>
+        </Match>
+      </Files>
 </Project>
    
     
@@ -2863,6 +2869,7 @@
       <Reference name="OpenSim.Region.ScriptEngine.Shared.Api.Runtime"/>
       <Reference name="OpenSim.Region.ScriptEngine.Shared.Instance"/>
       <Reference name="OpenSim.Region.ScriptEngine.XEngine"/>
+      <Reference name="OpenSim.Region.ScriptEngine.YEngine"/>
       <Reference name="OpenSim.Services.Interfaces"/>
       <Reference name="OpenSim.Tests.Common"/>
       <Reference name="log4net"/>
@@ -2886,6 +2893,9 @@
          <Exclude name="obj" pattern="obj"/>
         </Match>
         <Match path="XEngine/Tests" pattern="*.cs" recurse="true">
+         <Exclude name="obj" pattern="obj"/>
+        </Match>
+        <Match path="YEngine/Tests" pattern="*.cs" recurse="true">
          <Exclude name="obj" pattern="obj"/>
         </Match>
       </Files>
