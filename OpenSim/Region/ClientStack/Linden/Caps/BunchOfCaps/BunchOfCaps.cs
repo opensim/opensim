@@ -177,6 +177,9 @@ namespace OpenSim.Region.ClientStack.Linden
         {
             try
             {
+                m_HostCapsObj.RegisterSimpleHandler("CreateTaskInventoryItem",
+                    new SimpleOSDMapHandler("POST", GetNewCapPath(), CreateTaskInventoryItem));
+
                 m_HostCapsObj.RegisterSimpleHandler("GetObjectPhysicsData",
                     new SimpleOSDMapHandler("POST", GetNewCapPath(), GetObjectPhysicsData));
 
@@ -2193,6 +2196,116 @@ namespace OpenSim.Region.ClientStack.Linden
             };
             httpResponse.RawBuffer = Util.UTF8NBGetbytes(OSDParser.SerializeLLSDXmlString(resp));
             httpResponse.StatusCode = (int)HttpStatusCode.OK;
+        }
+
+        public void CreateTaskInventoryItem(IOSHttpRequest httpRequest, IOSHttpResponse httpResponse, OSDMap req)
+        {
+            httpResponse.StatusCode = (int)HttpStatusCode.BadRequest;
+
+            ScenePresence presence = m_Scene.GetScenePresence(m_AgentID);
+            if (presence is null)
+                return;
+
+            if (req.Keys.Count != 0)
+            {
+                if (!req.TryGetInt("asset_type", out int type))
+                    return;
+
+                if (type != (int)AssetType.LSLText && type != (int)AssetType.Notecard)
+                    return;
+
+                if (!req.TryGetInt("sub_type", out int sub_type))
+                    return;
+
+                if (type == (int)AssetType.LSLText && sub_type != 0)
+                    return;
+
+                if (!req.TryGetString("object_id", out string obj))
+                    return;
+
+                if (!req.TryGetOSDMap("permissions", out OSDMap perms))
+                    return;
+
+                if (!perms.TryGetInt("base", out int basePerms))
+                    return;
+                if (!perms.TryGetInt("everyone", out int everyonePerms))
+                    return;
+                if (!perms.TryGetInt("group", out int groupPerms))
+                    return;
+                if (!perms.TryGetInt("next_owner", out int next_ownerPerms))
+                    return;
+                if (!perms.TryGetInt("owner", out int ownerPerms))
+                    return;
+
+                if (!req.TryGetString("description", out string desc))
+                    return;
+
+                if (!req.TryGetString("name", out string name))
+                    return;
+
+                SceneObjectPart sop = m_Scene.GetSceneObjectPart(new UUID(obj));
+
+                if (sop is null)
+                    return;
+
+                if (sop.OwnerID.NotEqual(presence.UUID) || sop.OwnerID.NotEqual(m_AgentID))
+                    return;
+
+                if (desc.Length > AssetBase.MAX_ASSET_DESC)
+                    desc = desc.Substring(0, AssetBase.MAX_ASSET_DESC);
+
+                name = sop.Inventory.FindAvailableInventoryName(name);
+
+                if (name.Length > AssetBase.MAX_ASSET_DESC)
+                    name = name.Substring(0, AssetBase.MAX_ASSET_DESC);
+
+                string creatorData = string.Empty;
+                string homeuri = m_UserManager?.GetUserHomeURL(sop.OwnerID);
+                if (homeuri is not null)
+                    creatorData = homeuri + ";" + presence.Firstname + " " + presence.Lastname;
+
+                InventoryItemBase item = new()
+                {
+                    ID = UUID.Random(),
+                    Folder = new UUID(obj),
+                    InvType = type,
+                    AssetType = type,
+                    Name = name,
+                    Description = desc,
+                    Owner = sop.OwnerID,
+                    CreatorId = sop.OwnerID.ToString(),
+                    CreatorData = (string.IsNullOrEmpty(creatorData)) ? creatorData : null,
+                    GroupID = sop.GroupID,
+                    BasePermissions = (uint)basePerms,
+                    EveryOnePermissions = (uint)everyonePerms,
+                    GroupPermissions = (uint)groupPerms,
+                    NextPermissions = (uint)next_ownerPerms,
+                    CurrentPermissions = (uint)ownerPerms
+                };
+
+                SceneObjectPart rsop = null;
+
+                if (type == (int)AssetType.LSLText)
+                    rsop = m_Scene.RezNewScript(sop.OwnerID, item, null);
+                if (type == (int)AssetType.Notecard)
+                    rsop = m_Scene.RezNewNotecard(sop.OwnerID, item);
+
+                if (rsop is null)
+                    return;
+
+                OSDMap resp = new()
+                {
+                    ["success"] = true,
+                    ["object_id"] = rsop.UUID.ToString(),
+                    ["name"] = item.Name,
+                    ["item_id"] = item.ID
+                };
+
+                httpResponse.RawBuffer = Util.UTF8NBGetbytes(OSDParser.SerializeLLSDXmlString(resp));
+                httpResponse.StatusCode = (int)HttpStatusCode.OK;
+            }
+
+            return;
         }
 
         public void GetDisplayNames(IOSHttpRequest httpRequest, IOSHttpResponse httpResponse)

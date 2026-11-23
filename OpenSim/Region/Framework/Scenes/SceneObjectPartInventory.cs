@@ -940,7 +940,7 @@ namespace OpenSim.Region.Framework.Scenes
         /// </summary>
         /// <param name="name"></param>
         /// <returns></returns>
-        private string FindAvailableInventoryName(string name)
+        public string FindAvailableInventoryName(string name)
         {
             if (!InventoryContainsName(name))
                 return name;
