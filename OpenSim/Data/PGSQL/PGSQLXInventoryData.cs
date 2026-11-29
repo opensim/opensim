@@ -303,7 +303,7 @@ namespace OpenSim.Data.PGSQL
             if(!UUID.TryParse(folderID, out UUID foldID))
                 return false;
 
-            string sql = @"update inventoryfolders set version=version+1 where folderID = :folderID";
+            string sql = @"update inventoryfolders set version=version+1 where ""folderID"" = :folderID";
 
             using (NpgsqlConnection conn = new NpgsqlConnection(m_ConnectionString))
             {
