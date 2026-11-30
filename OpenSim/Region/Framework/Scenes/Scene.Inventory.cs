@@ -2101,54 +2101,32 @@ namespace OpenSim.Region.Framework.Scenes
             return part;
         }
 
-        public SceneObjectPart RezNewNotecard(UUID agentID, InventoryItemBase itemBase)
+        public SceneObjectPart RezTaskNewScriptForCap(SceneObjectPart part, UUID creatorID, TaskInventoryItem taskItem)
         {
-            // The part ID is the folder ID!
-            SceneObjectPart part = GetSceneObjectPart(itemBase.Folder);
-            if (part is null)
-            {
-                //m_log.DebugFormat(
-                //    "[SCENE INVENTORY]: Could not find part with id {0} for {1} to rez new notecard",
-                //    itemBase.Folder, agentID);
-
+            if (part is null || part.ParentGroup.IsDeleted)
                 return null;
-            }
 
-            if (!Permissions.CanCreateObjectInventory(itemBase.InvType, part.UUID, agentID))
-            {
-                //m_log.DebugFormat(
-                //    "[SCENE INVENTORY]: No permission to create new notecard in {0} for {1}", part.Name, agentID);
+            taskItem.AssetID = Constants.DefaultScriptID;
 
+            part.Inventory.AddInventoryItem(taskItem, false);
+            part.Inventory.CreateScriptInstance(taskItem, 0, false, DefaultScriptEngine, 1);
+
+            part.ParentGroup.InvalidateEffectivePerms();
+
+            // tell anyone managing scripts that a new script exists
+            EventManager.TriggerNewScript(creatorID, part, taskItem.ItemID);
+
+            part.ParentGroup.ResumeScripts();
+
+            return part;
+        }
+
+        public SceneObjectPart RezTaskNewNotecardForCap(SceneObjectPart part, UUID creatorID, TaskInventoryItem taskItem)
+        {
+            if (part is null || part.ParentGroup.IsDeleted)
                 return null;
-            }
 
-            UUID assetID = Constants.EmptyNotecardID;
-
-            TaskInventoryItem taskItem = new()
-            {
-                ItemID = UUID.Random(),
-                OldItemID = UUID.Zero,
-                ParentPartID = itemBase.Folder,
-                ParentID = itemBase.Folder,
-                CreationDate = (uint)itemBase.CreationDate,
-                Name = itemBase.Name,
-                Description = itemBase.Description,
-                Type = itemBase.AssetType,
-                InvType = itemBase.InvType,
-                OwnerID = itemBase.Owner,
-                CreatorID = itemBase.CreatorIdAsUuid,
-                BasePermissions = itemBase.BasePermissions,
-                CurrentPermissions = itemBase.CurrentPermissions,
-                EveryonePermissions = itemBase.EveryOnePermissions,
-                //GroupPermissions = itemBase.GroupPermissions,
-                GroupPermissions = 0,
-                NextPermissions = itemBase.NextPermissions,
-                GroupID = itemBase.GroupID,
-                Flags = itemBase.Flags,
-                PermsGranter = UUID.Zero,
-                PermsMask = 0,
-                AssetID = assetID
-            };
+            taskItem.AssetID = Constants.EmptyNotecardID;
 
             part.Inventory.AddInventoryItem(taskItem, false);
 

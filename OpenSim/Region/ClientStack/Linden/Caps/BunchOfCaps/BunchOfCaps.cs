@@ -2198,114 +2198,151 @@ namespace OpenSim.Region.ClientStack.Linden
             httpResponse.StatusCode = (int)HttpStatusCode.OK;
         }
 
+        private readonly object  CreateTaskInventoryItemLock = new();
+        private double CreateTaskInventoryItemLastTime = Util.GetTimeStampMS();
         public void CreateTaskInventoryItem(IOSHttpRequest httpRequest, IOSHttpResponse httpResponse, OSDMap req)
         {
-            httpResponse.StatusCode = (int)HttpStatusCode.BadRequest;
-
-            ScenePresence presence = m_Scene.GetScenePresence(m_AgentID);
-            if (presence is null)
-                return;
-
-            if (req.Keys.Count != 0)
+            if(Monitor.TryEnter(CreateTaskInventoryItemLock))
             {
-                if (!req.TryGetInt("asset_type", out int type))
-                    return;
-
-                if (type != (int)AssetType.LSLText && type != (int)AssetType.Notecard)
-                    return;
-
-                if (!req.TryGetInt("sub_type", out int sub_type))
-                    return;
-
-                if (type == (int)AssetType.LSLText && sub_type != 0)
-                    return;
-
-                if (!req.TryGetString("object_id", out string obj))
-                    return;
-
-                if (!req.TryGetOSDMap("permissions", out OSDMap perms))
-                    return;
-
-                if (!perms.TryGetInt("base", out int basePerms))
-                    return;
-                if (!perms.TryGetInt("everyone", out int everyonePerms))
-                    return;
-                if (!perms.TryGetInt("group", out int groupPerms))
-                    return;
-                if (!perms.TryGetInt("next_owner", out int next_ownerPerms))
-                    return;
-                if (!perms.TryGetInt("owner", out int ownerPerms))
-                    return;
-
-                if (!req.TryGetString("description", out string desc))
-                    return;
-
-                if (!req.TryGetString("name", out string name))
-                    return;
-
-                SceneObjectPart sop = m_Scene.GetSceneObjectPart(new UUID(obj));
-
-                if (sop is null)
-                    return;
-
-                if (sop.OwnerID.NotEqual(presence.UUID) || sop.OwnerID.NotEqual(m_AgentID))
-                    return;
-
-                if (desc.Length > AssetBase.MAX_ASSET_DESC)
-                    desc = desc.Substring(0, AssetBase.MAX_ASSET_DESC);
-
-                name = sop.Inventory.FindAvailableInventoryName(name);
-
-                if (name.Length > AssetBase.MAX_ASSET_DESC)
-                    name = name.Substring(0, AssetBase.MAX_ASSET_DESC);
-
-                string creatorData = string.Empty;
-                string homeuri = m_UserManager?.GetUserHomeURL(sop.OwnerID);
-                if (homeuri is not null)
-                    creatorData = homeuri + ";" + presence.Firstname + " " + presence.Lastname;
-
-                InventoryItemBase item = new()
+                try
                 {
-                    ID = UUID.Random(),
-                    Folder = new UUID(obj),
-                    InvType = type,
-                    AssetType = type,
-                    Name = name,
-                    Description = desc,
-                    Owner = sop.OwnerID,
-                    CreatorId = sop.OwnerID.ToString(),
-                    CreatorData = (string.IsNullOrEmpty(creatorData)) ? creatorData : null,
-                    GroupID = sop.GroupID,
-                    BasePermissions = (uint)basePerms,
-                    EveryOnePermissions = (uint)everyonePerms,
-                    GroupPermissions = (uint)groupPerms,
-                    NextPermissions = (uint)next_ownerPerms,
-                    CurrentPermissions = (uint)ownerPerms
-                };
+                    if(Util.GetTimeStampMS() - CreateTaskInventoryItemLastTime < 500.0)
+                    {
+                        httpResponse.StatusCode = (int)HttpStatusCode.TooManyRequests;
+                        return;
+                    }
 
-                SceneObjectPart rsop = null;
+                    httpResponse.StatusCode = (int)HttpStatusCode.BadRequest;
 
-                if (type == (int)AssetType.LSLText)
-                    rsop = m_Scene.RezNewScript(sop.OwnerID, item, null);
-                if (type == (int)AssetType.Notecard)
-                    rsop = m_Scene.RezNewNotecard(sop.OwnerID, item);
+                    if (req.Keys.Count == 0)
+                        return;
 
-                if (rsop is null)
+                    ScenePresence presence = m_Scene.GetScenePresence(m_AgentID);
+                    if (presence is null)
+                        return;
+
+                    if (!req.TryGetInt("asset_type", out int type))
+                        return;
+
+                    if (type != (int)AssetType.LSLText && type != (int)AssetType.Notecard)
+                        return;
+
+                    if (!req.TryGetInt("sub_type", out int sub_type))
+                        return;
+
+                    if (type == (int)AssetType.LSLText && sub_type != 0)
+                        return;
+
+                    if (!req.TryGetString("object_id", out string obj))
+                        return;
+
+                    if(!UUID.TryParse(obj, out UUID sopuuid))
+                        return;
+
+                    if (!req.TryGetOSDMap("permissions", out OSDMap perms))
+                        return;
+
+                    if (!perms.TryGetInt("base", out int basePerms))
+                        return;
+                    if (!perms.TryGetInt("everyone", out int everyonePerms))
+                        return;
+                    if (!perms.TryGetInt("group", out int groupPerms))
+                        return;
+                    if (!perms.TryGetInt("next_owner", out int next_ownerPerms))
+                        return;
+                    if (!perms.TryGetInt("owner", out int ownerPerms))
+                        return;
+
+                    if (!req.TryGetString("description", out string desc))
+                        return;
+
+                    if (!req.TryGetString("name", out string reqname))
+                        return;
+
+                    if(req.ContainsKey("params"))
+                        m_log.Warn("[CreateTaskInventoryItem] request contains unsupported params");
+
+                    SceneObjectPart sop = m_Scene.GetSceneObjectPart(sopuuid);
+                    if (sop is null || sop.ParentGroup.IsDeleted)
+                        return;
+
+                    if(!m_Scene.Permissions.CanCreateObjectInventory(type, sopuuid, m_AgentID))
+                        return;
+
+                    if (desc.Length > AssetBase.MAX_ASSET_DESC)
+                        desc = desc[..AssetBase.MAX_ASSET_DESC];
+
+                    string name = sop.Inventory.FindAvailableInventoryName(reqname);
+                    if (name.Length > AssetBase.MAX_ASSET_DESC)
+                    {
+                        if(name.Length == reqname.Length)
+                            name = name[..AssetBase.MAX_ASSET_DESC];
+                        else
+                            return;
+                    }
+
+                    string creatorData = string.Empty;
+                    string homeuri = m_UserManager?.GetUserHomeURL(m_AgentID);
+                    if (homeuri is not null)
+                        creatorData = homeuri + ";" + presence.Firstname + " " + presence.Lastname;
+
+                    TaskInventoryItem taskItem = new()
+                    {
+                        ItemID = UUID.Random(),
+                        OldItemID = UUID.Zero,
+                        ParentPartID = sopuuid,
+                        ParentID = sopuuid,
+                        CreationDate = (uint)Util.UnixTimeSinceEpoch(),
+                        CreatorData = creatorData,
+                        Name = name,
+                        Description = desc,
+                        Type = type,
+                        InvType = type,
+                        Flags = (uint)(0xff & sub_type),
+                        OwnerID = sop.OwnerID,
+                        CreatorID = m_AgentID,
+                        BasePermissions = (uint)basePerms,
+                        CurrentPermissions = (uint)ownerPerms,
+                        EveryonePermissions = (uint)everyonePerms,
+                        GroupPermissions = 0,
+                        NextPermissions = (uint)next_ownerPerms,
+                        GroupID = sop.GroupID,
+                        PermsGranter = UUID.Zero,
+                        PermsMask = 0,
+                        AssetID = UUID.Random() // must be fix later
+                    };
+
+                    SceneObjectPart rsop = type switch
+                    {
+                        (int)AssetType.LSLText =>  m_Scene.RezTaskNewScriptForCap(sop, m_AgentID, taskItem),
+                        (int)AssetType.Notecard => m_Scene.RezTaskNewNotecardForCap(sop, m_AgentID, taskItem),
+                        _ => null
+                    };
+
+                    if (rsop is null)
+                        return;
+
+                    OSDMap resp = new()
+                    {
+                        ["success"] = true,
+                        ["object_id"] = rsop.UUID.ToString(),
+                        ["name"] = taskItem.Name,
+                        ["item_id"] = taskItem.ItemID
+                    };
+
+                    httpResponse.RawBuffer = Util.UTF8NBGetbytes(OSDParser.SerializeLLSDXmlString(resp));
+                    httpResponse.StatusCode = (int)HttpStatusCode.OK;
+
+                    CreateTaskInventoryItemLastTime = Util.GetTimeStampMS();
                     return;
-
-                OSDMap resp = new()
+                }
+                finally
                 {
-                    ["success"] = true,
-                    ["object_id"] = rsop.UUID.ToString(),
-                    ["name"] = item.Name,
-                    ["item_id"] = item.ID
-                };
-
-                httpResponse.RawBuffer = Util.UTF8NBGetbytes(OSDParser.SerializeLLSDXmlString(resp));
-                httpResponse.StatusCode = (int)HttpStatusCode.OK;
+                    Monitor.Exit(CreateTaskInventoryItemLock);
+                }
             }
 
-            return;
+            httpResponse.StatusCode = (int)HttpStatusCode.TooManyRequests;
         }
 
         public void GetDisplayNames(IOSHttpRequest httpRequest, IOSHttpResponse httpResponse)
