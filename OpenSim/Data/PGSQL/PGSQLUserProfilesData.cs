@@ -641,35 +641,37 @@ namespace OpenSim.Data.PGSQL
                                 props.PublishProfile = false;
                                 props.PublishMature = false;
 
-                                query = "INSERT INTO userprofile (";
-                                query += "useruuid, ";
-                                query += "\"profilePartner\", ";
-                                query += "\"profileAllowPublish\", ";
-                                query += "\"profileMaturePublish\", ";
-                                query += "\"profileURL\", ";
-                                query += "\"profileWantToMask\", ";
-                                query += "\"profileWantToText\", ";
-                                query += "\"profileSkillsMask\", ";
-                                query += "\"profileSkillsText\", ";
-                                query += "\"profileLanguages\", ";
-                                query += "\"profileImage\", ";
-                                query += "\"profileAboutText\", ";
-                                query += "\"profileFirstImage\", ";
-                                query += "\"profileFirstText\") VALUES (";
-                                query += ":userId, ";
-                                query += ":profilePartner, ";
-                                query += ":profileAllowPublish, ";
-                                query += ":profileMaturePublish, ";
-                                query += ":profileURL, ";
-                                query += ":profileWantToMask, ";
-                                query += ":profileWantToText, ";
-                                query += ":profileSkillsMask, ";
-                                query += ":profileSkillsText, ";
-                                query += ":profileLanguages, ";
-                                query += ":profileImage, ";
-                                query += ":profileAboutText, ";
-                                query += ":profileFirstImage, ";
-                                query += ":profileFirstText)";
+                                query = @"INSERT INTO userprofile (
+                                            useruuid,
+                                            ""profilePartner"",
+                                            ""profileAllowPublish"",
+                                            ""profileMaturePublish"",
+                                            ""profileURL"",
+                                            ""profileWantToMask"",
+                                            ""profileWantToText"",
+                                            ""profileSkillsMask"",
+                                            ""profileSkillsText"",
+                                            ""profileLanguages"",
+                                            ""profileImage"",
+                                            ""profileAboutText"",
+                                            ""profileFirstImage"",
+                                            ""profileFirstText""
+                                        ) VALUES (
+                                            :userId,
+                                            :profilePartner,
+                                            :profileAllowPublish,
+                                            :profileMaturePublish,
+                                            :profileURL,
+                                            :profileWantToMask,
+                                            :profileWantToText,
+                                            :profileSkillsMask,
+                                            :profileSkillsText,
+                                            :profileLanguages,
+                                            :profileImage,
+                                            :profileAboutText,
+                                            :profileFirstImage,
+                                            :profileFirstText
+                                        )";
 
                                 dbcon.Close();
                                 dbcon.Open();
