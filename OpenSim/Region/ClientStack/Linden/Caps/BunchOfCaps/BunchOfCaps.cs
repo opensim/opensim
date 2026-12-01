@@ -2262,8 +2262,17 @@ namespace OpenSim.Region.ClientStack.Linden
                     if (!req.TryGetString("name", out string reqname))
                         return;
 
-                    if(req.ContainsKey("params"))
-                        m_log.Warn("[CreateTaskInventoryItem] request contains unsupported params");
+                    bool scriptrunning = true;
+                    if(req.TryGetOSDMap("params", out OSDMap dparams))
+                    {
+                        if(type == (int)AssetType.LSLText)
+                        {
+                            if(!dparams.TryGetBool("enabled", out scriptrunning))
+                                scriptrunning = true;
+                        }
+                        else
+                            m_log.Warn("[CreateTaskInventoryItem] request contains unsupported params");
+                    }
 
                     SceneObjectPart sop = m_Scene.GetSceneObjectPart(sopuuid);
                     if (sop is null || sop.ParentGroup.IsDeleted)
@@ -2312,7 +2321,8 @@ namespace OpenSim.Region.ClientStack.Linden
                         GroupID = sop.GroupID,
                         PermsGranter = UUID.Zero,
                         PermsMask = 0,
-                        AssetID = UUID.Random() // must be fix later
+                        AssetID = UUID.Random(), // must be fix by called functions below
+                        ScriptRunning = scriptrunning
                     };
 
                     SceneObjectPart rsop = type switch
