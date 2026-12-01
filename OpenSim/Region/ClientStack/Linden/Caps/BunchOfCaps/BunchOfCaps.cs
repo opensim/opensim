@@ -287,6 +287,9 @@ namespace OpenSim.Region.ClientStack.Linden
                     m_HostCapsObj.RegisterSimpleHandler("GetDisplayNames",
                         new SimpleStreamHandler(GetNewCapPath(), GetDisplayNames));
                 }
+
+                m_HostCapsObj.RegisterSimpleHandler("RequestTaskInventory",
+                        new SimpleStreamHandler(GetNewCapPath(), procRequestTaskInventory));
             }
             catch (Exception e)
             {
@@ -2330,6 +2333,7 @@ namespace OpenSim.Region.ClientStack.Linden
                         ["item_id"] = taskItem.ItemID
                     };
 
+                    httpResponse.ContentType = "application/llsd+xml";
                     httpResponse.RawBuffer = Util.UTF8NBGetbytes(OSDParser.SerializeLLSDXmlString(resp));
                     httpResponse.StatusCode = (int)HttpStatusCode.OK;
 
@@ -2343,6 +2347,62 @@ namespace OpenSim.Region.ClientStack.Linden
             }
 
             httpResponse.StatusCode = (int)HttpStatusCode.TooManyRequests;
+        }
+        
+        //private readonly object procRequestTaskInventorylock = new();
+        public void procRequestTaskInventory(IOSHttpRequest httpRequest, IOSHttpResponse httpResponse)
+        {
+            if(httpRequest.HttpMethod != "GET")
+            {
+                httpResponse.StatusCode = (int)HttpStatusCode.NotFound;
+                return;
+            }
+            int queryCount = httpRequest.Query.Count;
+            if( queryCount < 1)
+            {
+                httpResponse.StatusCode = (int)HttpStatusCode.NotFound;
+                return;
+            }
+            if(httpRequest.Query["task_id"] is not string task_id || 
+                !UUID.TryParse(task_id, out UUID sopuuid))
+            {
+                httpResponse.StatusCode = (int)HttpStatusCode.NotFound;
+                return;
+            }
+
+            ScenePresence sp = m_Scene.GetScenePresence(m_AgentID);
+            if(sp is null)
+            {
+                httpResponse.StatusCode = (int)HttpStatusCode.NotFound;
+                return;
+            }
+
+            int inv_serial = 0;
+            if(httpRequest.Query["inventory_serial"] is not string inv_serialstr || 
+                    !int.TryParse(inv_serialstr, out inv_serial))
+                inv_serial = int.MinValue;
+
+            SceneObjectPart sop = m_Scene.GetSceneObjectPart(sopuuid);
+            if(sop is null || sop.ParentGroup.IsDeleted)
+            {
+                httpResponse.StatusCode = (int)HttpStatusCode.NotFound;
+                return;
+            }
+            if(inv_serial > int.MinValue && (sop.Inventory.Serial & 0xffff) == inv_serial)
+            {
+                httpResponse.StatusCode = (int)HttpStatusCode.NotModified;
+                return;
+            }
+            byte[] data = sop.Inventory.CapsRequestInventoryFile(sp);
+            if(data is null || data.Length < 10)
+            {
+                httpResponse.StatusCode = (int)HttpStatusCode.NotModified;
+                return;
+            }
+
+            httpResponse.ContentType = "application/llsd+xml";
+            httpResponse.RawBuffer = data;
+            httpResponse.StatusCode = (int)HttpStatusCode.OK;
         }
 
         public void GetDisplayNames(IOSHttpRequest httpRequest, IOSHttpResponse httpResponse)

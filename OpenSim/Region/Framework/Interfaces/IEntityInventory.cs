@@ -45,7 +45,7 @@ namespace OpenSim.Region.Framework.Interfaces
         /// Force the task inventory of this prim to persist at the next update sweep
         /// </summary>
         void ForceInventoryPersistence(bool force = true);
-
+        uint Serial { get; }
         /// <summary>
         /// Reset UUIDs for all the items in the prim's inventory.
         /// </summary>
@@ -341,5 +341,6 @@ namespace OpenSim.Region.Framework.Interfaces
         /// <param name="name"></param>
         /// <returns></returns>
         string FindAvailableInventoryName(string name);
+        byte[] CapsRequestInventoryFile(ScenePresence requestsp);
     }
 }

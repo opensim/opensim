@@ -27,11 +27,12 @@
 
 using System;
 using System.Text;
-using System.Xml;
 using System.Collections.Generic;
 using System.Collections;
 using System.Reflection;
+using System.Xml;
 using OpenMetaverse;
+using OpenMetaverse.StructuredData;
 using log4net;
 using OpenSim.Framework;
 using OpenSim.Region.Framework.Interfaces;
@@ -43,10 +44,12 @@ namespace OpenSim.Region.Framework.Scenes
     {
         private static readonly ILog m_log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
 
-        private byte[] m_inventoryFileData = Array.Empty<byte>();
-        private byte[] m_inventoryFileNameBytes = Array.Empty<byte>();
+        private byte[] m_inventoryFileData = [];
+        private byte[] m_inventoryLSDData = [];
+        private byte[] m_inventoryFileNameBytes = [];
         private string m_inventoryFileName = "";
         private uint m_inventoryFileNameSerial = 0;
+        private uint m_inventoryLSDSerial = 0;
         private int m_inventoryPrivileged = 0;
         private object m_inventoryFileLock = new object();
 
@@ -76,10 +79,10 @@ namespace OpenSim.Region.Framework.Scenes
         /// <value>
         /// Inventory serial number
         /// </value>
-        protected internal uint Serial
+        public uint Serial
         {
             get { return m_inventorySerial; }
-            set { m_inventorySerial = value; }
+            protected internal set { m_inventorySerial = value; }
         }
 
         /// <value>
@@ -1603,6 +1606,167 @@ namespace OpenSim.Region.Framework.Scenes
 
                 client.SendTaskInventory(m_part.UUID, 0, Array.Empty<byte>());
             }
+        }
+
+        private static readonly byte[] EmptyLSDContents = "<llsd><map><key>contents</key><array /><key>inventory_serial</key><integer>0</integer></map></llsd>\r\n"u8.ToArray();
+        private static readonly byte[] LSDScriptMeta = "<key>metadata</key><map><key>script</key><map><key>runtime</key><string>mono</string></map></map>"u8.ToArray();
+        private static readonly byte[] LSDsaleData = "<key>sale_info</key><map><key>sale_price</key><integer>10</integer><key>sale_type</key><string>not</string></map>"u8.ToArray();
+        public byte[] CapsRequestInventoryFile(ScenePresence requestsp)
+        {
+            lock (m_inventoryFileLock)
+            {
+                bool changed = false;
+
+                m_items.LockItemsForRead(true);
+
+                if (m_inventorySerial == 0) // No inventory
+                {
+                    m_items.LockItemsForRead(false);
+                    return EmptyLSDContents;
+                }
+
+                if (m_items.Count == 0) // No inventory
+                {
+                    m_items.LockItemsForRead(false);
+                    return EmptyLSDContents;
+                }
+
+                if (m_inventoryLSDSerial != m_inventorySerial)
+                {
+                    m_inventoryLSDSerial = m_inventorySerial;
+                    changed = true;
+                }
+
+                m_items.LockItemsForRead(false);
+
+                if (m_inventoryLSDData.Length < 2)
+                    changed = true;
+
+                int privilegedmask = 0;
+                bool includeAssets;
+                bool isVGod = requestsp.IsViewerUIGod;
+                if (isVGod)
+                {
+                    privilegedmask = 3;
+                    includeAssets = true;
+                }
+                else
+                {
+                    includeAssets = m_part.ParentGroup.Scene.Permissions.CanEditObjectInventory(m_part.UUID, requestsp.UUID);
+                    if(includeAssets)
+                        privilegedmask = 1;
+                }
+
+                changed |= m_inventoryPrivileged != privilegedmask;
+
+                if (!changed)
+                {
+                    return m_inventoryLSDData;
+                }
+
+                m_inventoryPrivileged = privilegedmask;
+
+                m_items.LockItemsForRead(true);
+                osUTF8 lsl = LLSDxmlEncode2.Start(4096);
+                LLSDxmlEncode2.AddMap(lsl);
+                LLSDxmlEncode2.AddArray("contents", lsl);
+                byte[] lsldata = [];
+                try
+                { 
+                    foreach (TaskInventoryItem item in m_items.Values)
+                    {
+                        bool curIncAssets = false;
+                        if (includeAssets)
+                        {
+                            if(isVGod)
+                                curIncAssets = true;
+                            else
+                            {
+                                curIncAssets = item.InvType switch 
+                                {
+                                    //(int)InventoryType.Sound => (item.CurrentPermissions & (uint)PermissionMask.Modify) != 0,
+                                    (int)InventoryType.Notecard => (item.CurrentPermissions & (uint)(PermissionMask.Modify | PermissionMask.Copy)) != 0,
+                                    (int)InventoryType.LSL => (item.CurrentPermissions & (uint)(PermissionMask.Modify | PermissionMask.Copy)) == 
+                                            (uint)(PermissionMask.Modify | PermissionMask.Copy),
+                                    //(int)InventoryType.Animation => (item.CurrentPermissions & (uint)PermissionMask.Modify) != 0,
+                                    //(int)InventoryType.Gesture => (item.CurrentPermissions & (uint)PermissionMask.Modify) != 0,
+                                    (int)InventoryType.Settings => (item.CurrentPermissions & (uint)(PermissionMask.Modify | PermissionMask.Copy)) == 
+                                            (uint)(PermissionMask.Modify | PermissionMask.Copy),
+                                    (int)InventoryType.Material => (item.CurrentPermissions & (uint)(PermissionMask.Modify | PermissionMask.Copy)) == 
+                                            (uint)(PermissionMask.Modify | PermissionMask.Copy),
+                                    _ => true
+                                };
+                            }
+                        }
+                        TaskInvToLLSDxml(item, lsl, curIncAssets);
+                    }
+                    LLSDxmlEncode2.AddEndArray(lsl);
+                    LLSDxmlEncode2.AddElem("inventory_serial", (int)m_inventorySerial, lsl);
+                    LLSDxmlEncode2.AddEndMap(lsl);
+
+                    m_inventoryLSDData = LLSDxmlEncode2.EndToNBBytes(lsl);
+                    return m_inventoryLSDData;
+                }
+                catch
+                {
+                    OSUTF8Cached.Release(lsl);
+                }
+                finally
+                {
+                    m_items.LockItemsForRead(false);
+                }
+
+                return null;
+            }
+        }
+
+        public void TaskInvToLLSDxml(TaskInventoryItem it, osUTF8 lsl, bool includeAssets)
+        {
+            LLSDxmlEncode2.AddMap(lsl);
+                LLSDxmlEncode2.AddElem_parent_id(it.ParentID, lsl);
+                if (includeAssets)
+                    LLSDxmlEncode2.AddElem_asset_id(it.AssetID, lsl);
+                LLSDxmlEncode2.AddElem_item_id(it.ItemID, lsl);
+
+                LLSDxmlEncode2.AddMap("permissions", lsl);
+                    if(it.GroupID.IsNotZero() && it.OwnerID.Equals(it.GroupID))
+                    {
+                        LLSDxmlEncode2.AddElem_group_id(it.GroupID, lsl);
+                    }
+                    else
+                    {
+                        LLSDxmlEncode2.AddElem_owner_id(it.OwnerID, lsl);
+                        LLSDxmlEncode2.AddElem_group_id(it.GroupID, lsl);
+                    }
+                    if(it.LastOwnerID.IsNotZero())
+                        LLSDxmlEncode2.AddElem("last_owner_id", it.LastOwnerID, lsl);
+
+                    LLSDxmlEncode2.AddElem_creator_id(it.CreatorID, lsl);
+                    LLSDxmlEncode2.AddElem("base_mask", (int)it.CurrentPermissions, lsl);
+                    LLSDxmlEncode2.AddElem("owner_mask", (int)it.CurrentPermissions, lsl);
+                    LLSDxmlEncode2.AddElem("group_mask", (int)it.GroupPermissions, lsl);
+                    LLSDxmlEncode2.AddElem("everyone_mask", (int)it.EveryonePermissions, lsl);
+                    LLSDxmlEncode2.AddElem("next_owner_mask", (int)it.NextPermissions, lsl);
+                LLSDxmlEncode2.AddEndMap(lsl);
+
+                LLSDxmlEncode2.AddElem("type", it.Type, lsl);
+                LLSDxmlEncode2.AddElem("inv_type", it.InvType, lsl);
+                LLSDxmlEncode2.AddElem("flags", (int)(it.Flags & 0xff), lsl);
+
+                LLSDxmlEncode2.AddElem_name(it.Name, lsl);
+                LLSDxmlEncode2.AddElem("desc", it.Description, lsl);
+                LLSDxmlEncode2.AddElem("created_at",(int)it.CreationDate, lsl);
+
+                LLSDxmlEncode2.AddRawElem(LSDsaleData, lsl);
+
+                if(it.Type == (int)AssetType.LSLText)
+                {
+                    LLSDxmlEncode2.AddElem("faulted", false, lsl);
+                    LLSDxmlEncode2.AddElem("running", it.ScriptRunning, lsl);
+                    LLSDxmlEncode2.AddRawElem(LSDScriptMeta, lsl);
+                }
+
+            LLSDxmlEncode2.AddEndMap(lsl);
         }
 
         /// <summary>
