@@ -45,7 +45,7 @@ namespace OpenSim.Region.Framework.Interfaces
         /// Force the task inventory of this prim to persist at the next update sweep
         /// </summary>
         void ForceInventoryPersistence(bool force = true);
-
+        uint Serial { get; }
         /// <summary>
         /// Reset UUIDs for all the items in the prim's inventory.
         /// </summary>
@@ -333,5 +333,14 @@ namespace OpenSim.Region.Framework.Interfaces
         /// </returns>
         Dictionary<UUID, string> GetScriptStates();
         Dictionary<UUID, string> GetScriptStates(bool oldIDs);
+
+        /// <summary>
+        /// For a given item name, return that name if it is available.  Otherwise, return the next available
+        /// similar name (which is currently the original name with the next available numeric suffix).
+        /// </summary>
+        /// <param name="name"></param>
+        /// <returns></returns>
+        string FindAvailableInventoryName(string name);
+        byte[] CapsRequestInventoryFile(ScenePresence requestsp);
     }
 }

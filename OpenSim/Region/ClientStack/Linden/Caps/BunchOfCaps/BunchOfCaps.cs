@@ -177,6 +177,9 @@ namespace OpenSim.Region.ClientStack.Linden
         {
             try
             {
+                m_HostCapsObj.RegisterSimpleHandler("CreateTaskInventoryItem",
+                    new SimpleOSDMapHandler("POST", GetNewCapPath(), CreateTaskInventoryItem));
+
                 m_HostCapsObj.RegisterSimpleHandler("GetObjectPhysicsData",
                     new SimpleOSDMapHandler("POST", GetNewCapPath(), GetObjectPhysicsData));
 
@@ -284,6 +287,9 @@ namespace OpenSim.Region.ClientStack.Linden
                     m_HostCapsObj.RegisterSimpleHandler("GetDisplayNames",
                         new SimpleStreamHandler(GetNewCapPath(), GetDisplayNames));
                 }
+
+                m_HostCapsObj.RegisterSimpleHandler("RequestTaskInventory",
+                        new SimpleStreamHandler(GetNewCapPath(), procRequestTaskInventory));
             }
             catch (Exception e)
             {
@@ -2192,6 +2198,220 @@ namespace OpenSim.Region.ClientStack.Linden
                 ["members"] = new OSDMap()
             };
             httpResponse.RawBuffer = Util.UTF8NBGetbytes(OSDParser.SerializeLLSDXmlString(resp));
+            httpResponse.StatusCode = (int)HttpStatusCode.OK;
+        }
+
+        private readonly object  CreateTaskInventoryItemLock = new();
+        private double CreateTaskInventoryItemLastTime = Util.GetTimeStampMS();
+        public void CreateTaskInventoryItem(IOSHttpRequest httpRequest, IOSHttpResponse httpResponse, OSDMap req)
+        {
+            if(Monitor.TryEnter(CreateTaskInventoryItemLock))
+            {
+                try
+                {
+                    if(Util.GetTimeStampMS() - CreateTaskInventoryItemLastTime < 500.0)
+                    {
+                        httpResponse.StatusCode = (int)HttpStatusCode.TooManyRequests;
+                        return;
+                    }
+
+                    httpResponse.StatusCode = (int)HttpStatusCode.BadRequest;
+
+                    if (req.Keys.Count == 0)
+                        return;
+
+                    ScenePresence presence = m_Scene.GetScenePresence(m_AgentID);
+                    if (presence is null)
+                        return;
+
+                    if (!req.TryGetInt("asset_type", out int type))
+                        return;
+
+                    if (type != (int)AssetType.LSLText && type != (int)AssetType.Notecard)
+                        return;
+
+                    if (!req.TryGetInt("sub_type", out int sub_type))
+                        return;
+
+                    if (type == (int)AssetType.LSLText && sub_type != 0)
+                        return;
+
+                    if (!req.TryGetString("object_id", out string obj))
+                        return;
+
+                    if(!UUID.TryParse(obj, out UUID sopuuid))
+                        return;
+
+                    if (!req.TryGetOSDMap("permissions", out OSDMap perms))
+                        return;
+
+                    if (!perms.TryGetInt("base", out int basePerms))
+                        return;
+                    if (!perms.TryGetInt("everyone", out int everyonePerms))
+                        return;
+                    if (!perms.TryGetInt("group", out int groupPerms))
+                        return;
+                    if (!perms.TryGetInt("next_owner", out int next_ownerPerms))
+                        return;
+                    if (!perms.TryGetInt("owner", out int ownerPerms))
+                        return;
+
+                    if (!req.TryGetString("description", out string desc))
+                        return;
+
+                    if (!req.TryGetString("name", out string reqname))
+                        return;
+
+                    bool scriptrunning = true;
+                    if(req.TryGetOSDMap("params", out OSDMap dparams))
+                    {
+                        if(type == (int)AssetType.LSLText)
+                        {
+                            if(!dparams.TryGetBool("enabled", out scriptrunning))
+                                scriptrunning = true;
+                        }
+                        else
+                            m_log.Warn("[CreateTaskInventoryItem] request contains unsupported params");
+                    }
+
+                    SceneObjectPart sop = m_Scene.GetSceneObjectPart(sopuuid);
+                    if (sop is null || sop.ParentGroup.IsDeleted)
+                        return;
+
+                    if(!m_Scene.Permissions.CanCreateObjectInventory(type, sopuuid, m_AgentID))
+                        return;
+
+                    if (desc.Length > AssetBase.MAX_ASSET_DESC)
+                        desc = desc[..AssetBase.MAX_ASSET_DESC];
+
+                    string name = sop.Inventory.FindAvailableInventoryName(reqname);
+                    if (name.Length > AssetBase.MAX_ASSET_DESC)
+                    {
+                        if(name.Length == reqname.Length)
+                            name = name[..AssetBase.MAX_ASSET_DESC];
+                        else
+                            return;
+                    }
+
+                    string creatorData = string.Empty;
+                    string homeuri = m_UserManager?.GetUserHomeURL(m_AgentID);
+                    if (homeuri is not null)
+                        creatorData = homeuri + ";" + presence.Firstname + " " + presence.Lastname;
+
+                    TaskInventoryItem taskItem = new()
+                    {
+                        ItemID = UUID.Random(),
+                        OldItemID = UUID.Zero,
+                        ParentPartID = sopuuid,
+                        ParentID = sopuuid,
+                        CreationDate = (uint)Util.UnixTimeSinceEpoch(),
+                        CreatorData = creatorData,
+                        Name = name,
+                        Description = desc,
+                        Type = type,
+                        InvType = type,
+                        Flags = (uint)(0xff & sub_type),
+                        OwnerID = sop.OwnerID,
+                        CreatorID = m_AgentID,
+                        BasePermissions = (uint)basePerms,
+                        CurrentPermissions = (uint)ownerPerms,
+                        EveryonePermissions = (uint)everyonePerms,
+                        GroupPermissions = 0,
+                        NextPermissions = (uint)next_ownerPerms,
+                        GroupID = sop.GroupID,
+                        PermsGranter = UUID.Zero,
+                        PermsMask = 0,
+                        AssetID = UUID.Random(), // must be fix by called functions below
+                        ScriptRunning = scriptrunning
+                    };
+
+                    SceneObjectPart rsop = type switch
+                    {
+                        (int)AssetType.LSLText =>  m_Scene.RezTaskNewScriptForCap(sop, m_AgentID, taskItem),
+                        (int)AssetType.Notecard => m_Scene.RezTaskNewNotecardForCap(sop, m_AgentID, taskItem),
+                        _ => null
+                    };
+
+                    if (rsop is null)
+                        return;
+
+                    OSDMap resp = new()
+                    {
+                        ["success"] = true,
+                        ["object_id"] = rsop.UUID.ToString(),
+                        ["name"] = taskItem.Name,
+                        ["item_id"] = taskItem.ItemID
+                    };
+
+                    httpResponse.ContentType = "application/llsd+xml";
+                    httpResponse.RawBuffer = Util.UTF8NBGetbytes(OSDParser.SerializeLLSDXmlString(resp));
+                    httpResponse.StatusCode = (int)HttpStatusCode.OK;
+
+                    CreateTaskInventoryItemLastTime = Util.GetTimeStampMS();
+                    return;
+                }
+                finally
+                {
+                    Monitor.Exit(CreateTaskInventoryItemLock);
+                }
+            }
+
+            httpResponse.StatusCode = (int)HttpStatusCode.TooManyRequests;
+        }
+        
+        //private readonly object procRequestTaskInventorylock = new();
+        public void procRequestTaskInventory(IOSHttpRequest httpRequest, IOSHttpResponse httpResponse)
+        {
+            if(httpRequest.HttpMethod != "GET")
+            {
+                httpResponse.StatusCode = (int)HttpStatusCode.NotFound;
+                return;
+            }
+            int queryCount = httpRequest.Query.Count;
+            if( queryCount < 1)
+            {
+                httpResponse.StatusCode = (int)HttpStatusCode.NotFound;
+                return;
+            }
+            if(httpRequest.Query["task_id"] is not string task_id || 
+                !UUID.TryParse(task_id, out UUID sopuuid))
+            {
+                httpResponse.StatusCode = (int)HttpStatusCode.NotFound;
+                return;
+            }
+
+            ScenePresence sp = m_Scene.GetScenePresence(m_AgentID);
+            if(sp is null)
+            {
+                httpResponse.StatusCode = (int)HttpStatusCode.NotFound;
+                return;
+            }
+
+            int inv_serial = 0;
+            if(httpRequest.Query["inventory_serial"] is not string inv_serialstr || 
+                    !int.TryParse(inv_serialstr, out inv_serial))
+                inv_serial = int.MinValue;
+
+            SceneObjectPart sop = m_Scene.GetSceneObjectPart(sopuuid);
+            if(sop is null || sop.ParentGroup.IsDeleted)
+            {
+                httpResponse.StatusCode = (int)HttpStatusCode.NotFound;
+                return;
+            }
+            if(inv_serial > int.MinValue && (sop.Inventory.Serial & 0xffff) == inv_serial)
+            {
+                httpResponse.StatusCode = (int)HttpStatusCode.NotModified;
+                return;
+            }
+            byte[] data = sop.Inventory.CapsRequestInventoryFile(sp);
+            if(data is null || data.Length < 10)
+            {
+                httpResponse.StatusCode = (int)HttpStatusCode.NotModified;
+                return;
+            }
+
+            httpResponse.ContentType = "application/llsd+xml";
+            httpResponse.RawBuffer = data;
             httpResponse.StatusCode = (int)HttpStatusCode.OK;
         }
 
