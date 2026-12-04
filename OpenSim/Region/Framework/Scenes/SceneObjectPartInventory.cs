@@ -44,14 +44,17 @@ namespace OpenSim.Region.Framework.Scenes
     {
         private static readonly ILog m_log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
 
+        private int m_inventoryFilePrivileged = 0;
         private byte[] m_inventoryFileData = [];
-        private byte[] m_inventoryLSDData = [];
         private byte[] m_inventoryFileNameBytes = [];
         private string m_inventoryFileName = "";
         private uint m_inventoryFileNameSerial = 0;
+
+        private int m_inventoryLSDPrivileged = 0;
+        private byte[] m_inventoryLSDData = [];
         private uint m_inventoryLSDSerial = 0;
-        private int m_inventoryPrivileged = 0;
-        private object m_inventoryFileLock = new object();
+
+        private object m_inventoryFileLock = new();
 
         private Dictionary<UUID, ArrayList> m_scriptErrors = new Dictionary<UUID, ArrayList>();
 
@@ -1501,7 +1504,7 @@ namespace OpenSim.Region.Framework.Scenes
                         privilegedmask = 1;
                 }
 
-                if(m_inventoryPrivileged != privilegedmask)
+                if(m_inventoryFilePrivileged != privilegedmask)
                     changed = true;
 
                 if (!changed)
@@ -1512,7 +1515,7 @@ namespace OpenSim.Region.Framework.Scenes
                     return;
                 }
 
-                m_inventoryPrivileged = privilegedmask;
+                m_inventoryFilePrivileged = privilegedmask;
 
                 InventoryStringBuilder invString = new(m_part.UUID, UUID.Zero);
 
@@ -1604,7 +1607,7 @@ namespace OpenSim.Region.Framework.Scenes
                     return;
                 }
 
-                client.SendTaskInventory(m_part.UUID, 0, Array.Empty<byte>());
+                client.SendTaskInventory(m_part.UUID, 0, []);
             }
         }
 
@@ -1657,14 +1660,14 @@ namespace OpenSim.Region.Framework.Scenes
                         privilegedmask = 1;
                 }
 
-                changed |= m_inventoryPrivileged != privilegedmask;
+                changed |= m_inventoryLSDPrivileged != privilegedmask;
 
                 if (!changed)
                 {
                     return m_inventoryLSDData;
                 }
 
-                m_inventoryPrivileged = privilegedmask;
+                m_inventoryLSDPrivileged = privilegedmask;
 
                 m_items.LockItemsForRead(true);
                 osUTF8 lsl = LLSDxmlEncode2.Start(4096);
@@ -1742,7 +1745,7 @@ namespace OpenSim.Region.Framework.Scenes
                         LLSDxmlEncode2.AddElem("last_owner_id", it.LastOwnerID, lsl);
 
                     LLSDxmlEncode2.AddElem_creator_id(it.CreatorID, lsl);
-                    LLSDxmlEncode2.AddElem("base_mask", (int)it.CurrentPermissions, lsl);
+                    LLSDxmlEncode2.AddElem("base_mask", (int)it.BasePermissions, lsl);
                     LLSDxmlEncode2.AddElem("owner_mask", (int)it.CurrentPermissions, lsl);
                     LLSDxmlEncode2.AddElem("group_mask", (int)it.GroupPermissions, lsl);
                     LLSDxmlEncode2.AddElem("everyone_mask", (int)it.EveryonePermissions, lsl);
@@ -1751,7 +1754,10 @@ namespace OpenSim.Region.Framework.Scenes
 
                 LLSDxmlEncode2.AddElem("type", it.Type, lsl);
                 LLSDxmlEncode2.AddElem("inv_type", it.InvType, lsl);
-                LLSDxmlEncode2.AddElem("flags", (int)(it.Flags & 0xff), lsl);
+                if((it.Flags & 0x80000000) != 0)
+                    LLSDxmlEncode2.AddElem("flags", it.Flags, lsl);
+                else
+                    LLSDxmlEncode2.AddElem("flags", (int)(it.Flags), lsl);
 
                 LLSDxmlEncode2.AddElem_name(it.Name, lsl);
                 LLSDxmlEncode2.AddElem("desc", it.Description, lsl);
