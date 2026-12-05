@@ -69,7 +69,7 @@ namespace OpenSim.Capabilities.Handlers
             httpResponse.StatusCode = (int)HttpStatusCode.OK;
 
             List<LLSDFetchInventoryDescendents> folders;
-            List<UUID> bad_folders = new List<UUID>();
+            List<UUID> bad_folders = [];
             try
             {
                 OSDArray foldersrequested = null;
@@ -320,7 +320,7 @@ namespace OpenSim.Capabilities.Handlers
                     InventoryFolderImpl fold = m_LibraryService.LibraryRootFolder.FindFolder(f.folder_id);
                     if (fold != null)
                     {
-                        InventoryCollection Collection = new InventoryCollection()
+                        InventoryCollection Collection = new()
                         {
                             Folders = fold.RequestListOfFolders(),
                             Items = fold.RequestListOfItems(),
