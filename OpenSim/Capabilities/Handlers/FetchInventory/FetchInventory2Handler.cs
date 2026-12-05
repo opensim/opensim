@@ -71,6 +71,7 @@ namespace OpenSim.Capabilities.Handlers
 
             if (m_agentID.IsZero())
             {
+                i = 0;
                 items = new InventoryItemBase[itemsRequested.Count];
                 foreach (UUID id in itemIDs)
                     items[i++] = m_inventoryService.GetItem(UUID.Zero, id);
@@ -97,8 +98,7 @@ namespace OpenSim.Capabilities.Handlers
                 LLSDxmlEncode2.AddArray("items", lsl);
                 foreach (InventoryItemBase item in items)
                 {
-                    if (item is not null)
-                        item.ToLLSDxml(lsl, 0xff);
+                    item?.ToLLSDxml(lsl, 0xff);
                 }
                 LLSDxmlEncode2.AddEndArray(lsl);
             }            
@@ -150,8 +150,7 @@ namespace OpenSim.Capabilities.Handlers
                 LLSDxmlEncode2.AddArray("items", lsl);
                 foreach (InventoryItemBase item in items)
                 {
-                    if (item != null)
-                        item.ToLLSDxml(lsl, 0xff);
+                    item?.ToLLSDxml(lsl, 0xff);
                 }
                 LLSDxmlEncode2.AddEndArray(lsl);
             }

@@ -50,18 +50,15 @@ namespace OpenSim.Capabilities.Handlers
             if (configName != String.Empty)
                 m_ConfigName = configName;
 
-            IConfig serverConfig = config.Configs[m_ConfigName];
-            if (serverConfig == null)
-                throw new Exception(String.Format("No section '{0}' in config file", m_ConfigName));
-
+            IConfig serverConfig = config.Configs[m_ConfigName] ?? throw new Exception(String.Format("No section '{0}' in config file", m_ConfigName));
+            
             string invService = serverConfig.GetString("InventoryService", String.Empty);
 
             if (invService.Length == 0)
                 throw new Exception("No InventoryService in config file");
 
-            Object[] args = new Object[] { config };
-            m_InventoryService =
-                    ServerUtils.LoadPlugin<IInventoryService>(invService, args);
+            Object[] args = [config];
+            m_InventoryService = ServerUtils.LoadPlugin<IInventoryService>(invService, args);
 
             if (m_InventoryService == null)
                 throw new Exception(String.Format("Failed to load InventoryService from {0}; config is {1}", invService, m_ConfigName));
@@ -70,9 +67,9 @@ namespace OpenSim.Capabilities.Handlers
             m_LibraryService =
                     ServerUtils.LoadPlugin<ILibraryService>(libService, args);
 
-            ExpiringKey<UUID> m_badRequests = new ExpiringKey<UUID>(30000);
+            ExpiringKey<UUID> m_badRequests = new(30000);
 
-            FetchInvDescHandler webFetchHandler = new FetchInvDescHandler(m_InventoryService, m_LibraryService, null);
+            FetchInvDescHandler webFetchHandler = new(m_InventoryService, m_LibraryService, null);
             ISimpleStreamHandler reqHandler
                 = new SimpleStreamHandler("/CAPS/WebFetchInvDesc/", delegate(IOSHttpRequest httpRequest, IOSHttpResponse httpResponse)
                 { 

@@ -98,8 +98,7 @@ namespace OpenSim.Capabilities.Handlers
                 LLSDxmlEncode2.AddArray("items", lsl);
                 foreach (InventoryItemBase item in items)
                 {
-                    if (item != null)
-                        item.ToLLSDxml(lsl);
+                    item?.ToLLSDxml(lsl);
                 }
                 LLSDxmlEncode2.AddEndArray(lsl);
             }
