@@ -86,7 +86,7 @@ namespace OpenSim.ApplicationPlugins.LoadRegions
             {
                 m_log.InfoFormat("[REGION LOADER FILE SYSTEM]: Loading config file {0}", file);
 
-                IConfigSource source = new IniConfigSource(file);
+                IniConfigSource source = new IniConfigSource(file);
 
                 foreach (IConfig config in source.Configs)
                 {
