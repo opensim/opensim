@@ -1356,7 +1356,7 @@ namespace OpenSim.Framework
             {
                 ReflectionProbe = new Primitive.ReflectionProbe
                 {
-                    Ambiance = Utils.Clamp(Utils.BytesToFloat(data, pos), 0, 1.0f),
+                    Ambiance = Utils.Clamp(Utils.BytesToFloat(data, pos), 0, 100f),
                     ClipDistance = Utils.Clamp(Utils.BytesToFloat(data, pos + 4), 0, 1024f),
                     Flags = data[pos + 8]
                 };

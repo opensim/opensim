@@ -12037,14 +12037,14 @@ namespace OpenSim.Region.ScriptEngine.Shared.Api
                             res.Add(LSL_Integer.Zero);
                             res.Add(new LSL_Float(0f)); // ambiance
                             res.Add(new LSL_Float(0f)); // clip
-                            res.Add(new LSL_Float(0f)); // flags
+                            res.Add(new LSL_Integer(0)); // flags
                         }
                         else
                         {
                             res.Add(LSL_Integer.One);
                             res.Add(new LSL_Float(shape.ReflectionProbe.Ambiance)); // ambiance
                             res.Add(new LSL_Float(shape.ReflectionProbe.ClipDistance)); // clip
-                            res.Add(new LSL_Float(shape.ReflectionProbe.Flags)); // flags
+                            res.Add(new LSL_Integer(shape.ReflectionProbe.Flags)); // flags
                         }
                         break;
 
