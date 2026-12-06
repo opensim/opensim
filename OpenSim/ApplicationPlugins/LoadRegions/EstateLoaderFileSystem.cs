@@ -94,7 +94,7 @@ namespace OpenSim.ApplicationPlugins.LoadRegions
             {
                 m_log.InfoFormat("[ESTATE LOADER FILE SYSTEM]: Loading config file {0}", file);
 
-                IConfigSource source = null;
+                IniConfigSource source = null;
                 try
                 {
                     source = new IniConfigSource(file);

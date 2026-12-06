@@ -25,14 +25,14 @@
  * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-using System;
-using System.Collections.Generic;
-using System.Reflection;
-using System.Runtime.CompilerServices;
 using log4net;
 using OpenMetaverse;
 using OpenSim.Framework;
 using OpenSim.Region.PhysicsModules.SharedBase;
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using System.Runtime.CompilerServices;
 
 namespace OpenSim.Region.PhysicsModule.ubOde
 {
@@ -3705,10 +3705,7 @@ namespace OpenSim.Region.PhysicsModule.ubOde
                             break;
 
                         case PIDHoverType.GroundAndWater:
-                            if (groundHeight > m_parentScene.WaterLevel)
-                                m_targetHoverHeight = groundHeight + m_PIDHoverHeight;
-                            else
-                                m_targetHoverHeight = m_parentScene.WaterLevel + m_PIDHoverHeight;
+                            m_targetHoverHeight = Math.Max(groundHeight, m_parentScene.WaterHeightAt(lpos.X, lpos.Y)) + m_PIDHoverHeight;
                             break;
                     }     // end switch (m_PIDHoverType)
 
