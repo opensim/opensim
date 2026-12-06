@@ -250,7 +250,7 @@
     ;; Default is ubODEMeshmerizer
     ; meshing = Meshmerizer
     ; meshing = ZeroMesher
-    ;; With ubOde physics engine you must select ubODEMeshmerizer
+    ;; With ubOde or PhysX physics engines you must select ubODEMeshmerizer
     ; meshing = ubODEMeshmerizer
 
     ;; Choose one of the physics engines below
@@ -260,6 +260,9 @@
     ; physics = basicphysics
     ; physics = POS
     ; physics = ubODE
+	; physics = ubODE
+	: experimental. Only use to test
+	; physics = PhysX
 
     ; ubODE does allocate a lot of memory on stack. On linux you may need to increase its limit
     ; script opensim-ode-sh starts opensim setting that limit. You may need to increase it even more on large regions

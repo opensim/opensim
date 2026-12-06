@@ -1568,6 +1568,42 @@
       </Files>
     </Project>
 
+<Project name="OpenSim.Region.PhysicsModule.PhysX" path="OpenSim/Region/PhysicsModules/PhysX" type="Library">
+  <Configuration name="Debug">
+    <Options>
+      <OutputPath>../../../../bin/</OutputPath>
+      <AllowUnsafe>true</AllowUnsafe>
+    </Options>
+  </Configuration>
+  <Configuration name="Release">
+    <Options>
+      <OutputPath>../../../../bin/</OutputPath>
+      <AllowUnsafe>true</AllowUnsafe>
+    </Options>
+  </Configuration>
+
+  <ReferencePath>../../../../bin/</ReferencePath>
+  <Reference name="OpenMetaverse" />
+  <Reference name="OpenMetaverseTypes" />
+  <Reference name="OpenMetaverse.StructuredData" />
+  <Reference name="Nini" />
+
+  <Reference name="OpenSim.Framework"/>
+  <Reference name="OpenSim.Framework.Console"/>
+  <Reference name="OpenSim.Region.Framework"/>
+  <Reference name="OpenSim.Region.PhysicsModules.SharedBase"/>
+  <Reference name="Mono.Addins" />
+  <Reference name="MagicPhysX.dll" />
+  <Reference name="log4net" />
+
+  <Files>
+    <Match pattern="*.cs" recurse="true">
+      <Exclude name="obj" pattern="obj"/>
+      <Exclude name="Tests" pattern="Tests"/>
+   </Match>
+  </Files>
+</Project>
+
     <Project name="OpenSim.Region.PhysicsModule.ubOdeMeshing" path="OpenSim/Region/PhysicsModules/ubOdeMeshing" type="Library">
       <Configuration name="Debug">
         <Options>
