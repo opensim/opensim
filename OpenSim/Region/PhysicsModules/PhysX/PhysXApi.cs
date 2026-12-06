@@ -685,8 +685,7 @@ namespace OpenSim.Region.PhysicsModule.PhysX
 
             PxCapsuleControllerDesc* desc = PxCapsuleControllerDesc_new_alloc();
             PxCapsuleControllerDesc_setToDefault_mut(desc);
-            desc->radius = radius;
-            desc->height = height;
+            SetCapsuleSize(desc, radius, height);
             desc->upDirection = PxVec3_new_3(0f, 0f, 1f);
             desc->position = PxExtendedVec3_new_1(position.X, position.Y, position.Z);
             desc->stepOffset = stepOffset;
@@ -712,6 +711,33 @@ namespace OpenSim.Region.PhysicsModule.PhysX
             }
 
             return (IntPtr)controller;
+        }
+
+        /// <summary>
+        /// Write radius and height into a native PxCapsuleControllerDesc.
+        /// MagicPhysX's C# struct follows the MSVC layout, where PxCapsuleControllerDesc's
+        /// own fields start after PxControllerDesc's padded size (136). gcc and clang
+        /// (Itanium C++ ABI) put them in the base class's tail padding instead, so on
+        /// Linux and macOS radius, height and climbingMode sit at 132, 136 and 140.
+        /// Writing through the C# fields there leaves the native radius at 0, so
+        /// isValid() fails and no controller is created.
+        /// </summary>
+        private static void SetCapsuleSize(PxCapsuleControllerDesc* desc, float radius, float height)
+        {
+            if (System.OperatingSystem.IsWindows())
+            {
+                desc->radius = radius;
+                desc->height = height;
+                return;
+            }
+
+            // Itanium ABI: fields start at the base class's unpadded data size,
+            // right after the 4-byte mType at 128 (hidden in structgen_pad4).
+            const int offset = 132;
+            byte* p = (byte*)desc;
+            *(float*)(p + offset) = radius;
+            *(float*)(p + offset + 4) = height;
+            // climbingMode stays as setToDefault left it (eEASY).
         }
 
         /// <summary>
