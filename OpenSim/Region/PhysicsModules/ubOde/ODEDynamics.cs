@@ -717,6 +717,16 @@ namespace OpenSim.Region.PhysicsModule.ubOde
             return vec;
         }
 
+        private static Quaternion TiltTo(Vector3 normal)
+        {
+            // Axis = Z cross normal; angle between them.
+            Vector3 axis = new Vector3(-normal.Y, normal.X, 0f);
+            float len = axis.Length();
+            if (len < 1e-6f)
+                return Quaternion.Identity;
+            return Quaternion.CreateFromAxisAngle(axis / len, MathF.Acos(Math.Clamp(normal.Z, -1f, 1f)));
+        }
+
         public static void GetRollPitch(Quaternion rot, out float roll, out float pitch)
         {
             // assuming rot is normalised
@@ -824,6 +834,7 @@ namespace OpenSim.Region.PhysicsModule.ubOde
                 m_ffactor = 1f;
             }
 
+            Quaternion waterTilt = Quaternion.Identity;
             // hover
             if (m_VhoverTimescale < 300 && rootPrim.m_prim_geom != IntPtr.Zero)
             {
@@ -840,7 +851,9 @@ namespace OpenSim.Region.PhysicsModule.ubOde
                 {
                     if ((m_flags & VehicleFlag.HOVER_WATER_ONLY) != 0)
                     {
-                        perr += _pParentScene.WaterLevel;
+                        //perr += _pParentScene.WaterLevel;
+                        perr +=_pParentScene.WaterHeightAt(pos.X, pos.Y);
+                        waterTilt = TiltTo(_pParentScene.WaterNormalAt(pos.X, pos.Y));
                     }
                     else if ((m_flags & VehicleFlag.HOVER_TERRAIN_ONLY) != 0)
                     {
@@ -851,7 +864,10 @@ namespace OpenSim.Region.PhysicsModule.ubOde
                         if (t > _pParentScene.WaterLevel)
                             perr += t;
                         else
+                        {
                             perr += _pParentScene.WaterLevel;
+                            waterTilt = TiltTo(_pParentScene.WaterNormalAt(pos.X, pos.Y));
+                        }
                     }
                 }
                 else if (t > m_VhoverHeight)
@@ -933,7 +949,7 @@ namespace OpenSim.Region.PhysicsModule.ubOde
 
                 m_ampwr = 1.0f - 0.8f * m_verticalAttractionEfficiency;
 
-                GetRollPitch(irotq, out float roll, out float pitch);
+                GetRollPitch(irotq * waterTilt, out float roll, out float pitch);
 
                 if (roll > halfpi)
                     roll = pi - roll;

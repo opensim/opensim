@@ -28,6 +28,14 @@
 // Revision 2011/12/13 by Ubit Umarov
 
 
+using log4net;
+using Nini.Config;
+using OpenMetaverse;
+using OpenMetaverse.StructuredData;
+using OpenSim.Framework;
+using OpenSim.Region.Framework.Interfaces;
+using OpenSim.Region.Framework.Scenes;
+using OpenSim.Region.PhysicsModules.SharedBase;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -36,12 +44,6 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Threading;
-using log4net;
-using Nini.Config;
-using OpenSim.Framework;
-using OpenSim.Region.Framework.Scenes;
-using OpenSim.Region.PhysicsModules.SharedBase;
-using OpenMetaverse;
 
 namespace OpenSim.Region.PhysicsModule.ubOde
 {
@@ -316,6 +318,16 @@ namespace OpenSim.Region.PhysicsModule.ubOde
 
         IConfig physicsconfig = null;
 
+        bool m_DreamStorm_Waves = false;
+	    float m_DreamStorm_WaveHeight = 5.0f;
+	    float m_DreamStorm_WaveStyle = 0.2f;
+	    float m_DreamStorm_WaveDirection = 291.8f;
+        double m_waveTime = 0;
+        DreamStormWaves m_waves = null;
+
+        double m_regionOriginX;
+        double m_regionOriginY;
+
         public ODEScene(Scene pscene, IConfigSource psourceconfig, string pname, string pversion, bool EXTWorldThreadingLib)
         {
             SimulationLock = EXTWorldThreadingLib ? new object() : SharedSimulationLock;
@@ -325,6 +337,10 @@ namespace OpenSim.Region.PhysicsModule.ubOde
             m_config = psourceconfig;
 
             m_frameWorkScene = pscene;
+
+            m_regionOriginX = pscene.RegionInfo.WorldLocX;
+            m_regionOriginY = pscene.RegionInfo.WorldLocY;
+            m_waveTime = Util.UnixTimeSinceEpochSecs();
 
             m_frameWorkScene.RegisterModuleInterface<PhysicsScene>(this);
 
@@ -453,6 +469,35 @@ namespace OpenSim.Region.PhysicsModule.ubOde
                     maximumMassObject = physicsconfig.GetFloat("maximum_mass_object", maximumMassObject);
 
                     avDensity *= 3f / 80f;  // scale other engines density option to this
+                    m_DreamStorm_Waves = physicsconfig.GetBoolean("DreamStorm_Waves", m_DreamStorm_Waves);
+                    if(m_DreamStorm_Waves)
+                    {
+                        //wave height in metres, crest to trough (0 = flat water).
+                        m_DreamStorm_WaveHeight = physicsconfig.GetFloat("m_DreamStorm_WaveHeight", m_DreamStorm_WaveHeight);
+                        //Style: 0 to 1, from long gentle swell to short steep chop.
+            	        m_DreamStorm_WaveStyle =  physicsconfig.GetFloat("m_DreamStorm_WaveStyle", m_DreamStorm_WaveStyle);
+                        m_DreamStorm_WaveStyle = Utils.Clamp(m_DreamStorm_WaveStyle, 0f, 1.0f);
+                        //Direction: the direction the waves travel, in compass degrees (0 = north, 90 = east).
+	                    m_DreamStorm_WaveDirection = physicsconfig.GetFloat("m_DreamStorm_WaveDirection" , m_DreamStorm_WaveDirection);
+
+                        m_waves = new(m_DreamStorm_WaveHeight, m_DreamStorm_WaveStyle, m_DreamStorm_WaveDirection);
+                        if(m_waves == null)
+                            m_DreamStorm_Waves = false;
+                        else
+                        {
+                            ISimulatorFeaturesModule featuresModule = m_frameWorkScene.RequestModuleInterface<ISimulatorFeaturesModule>();
+                            if (featuresModule != null)
+                            {
+                                OSDMap physXWaves = new()
+                                {
+                                    ["Height"] = m_DreamStorm_WaveHeight,
+                                    ["Style"] = m_DreamStorm_WaveStyle,
+                                    ["Direction"] = m_DreamStorm_WaveDirection
+                                };
+                                featuresModule.AddOpenSimExtraFeature("PhysXWaves", physXWaves);
+                            }
+                        }
+                    }
                 }
             }
 
@@ -1634,6 +1679,8 @@ namespace OpenSim.Region.PhysicsModule.ubOde
             else
                 framecount++;
 
+            m_waveTime = Util.UnixTimeSinceEpochSecs();
+
             //checkThread();
             int nodeframes = 0;
             float fps = 0;
@@ -2206,6 +2253,21 @@ namespace OpenSim.Region.PhysicsModule.ubOde
             WaterLevel = baseheight;
         }
 
+        public float WaterHeightAt(float x, float y)
+        {
+            if (m_waves == null)
+                return WaterLevel;
+            return WaterLevel + m_waves.HeightAt(m_regionOriginX + x, m_regionOriginY + y, m_waveTime);
+        }
+
+        /// <summary>Unit normal of the water surface at a region x,y; straight up without waves.</summary>
+        public Vector3 WaterNormalAt(float x, float y)
+        {
+            if (m_waves == null)
+                return Vector3.UnitZ;
+            return m_waves.NormalAt(m_regionOriginX + x, m_regionOriginY + y, m_waveTime);
+        }
+ 
         public override void Dispose()
         {
             lock(SimulationLock)

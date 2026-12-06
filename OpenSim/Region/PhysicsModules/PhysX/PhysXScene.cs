@@ -312,6 +312,20 @@ namespace OpenSim.Region.PhysicsModule.PhysX
                     m_waves = new PhysXWaves(m_waveHeight, m_waveStyle, m_waveDirection);
                     if (!m_waves.Enabled)
                         m_waves = null;
+                    else
+                    {
+                        ISimulatorFeaturesModule featuresModule = m_frameWorkScene.RequestModuleInterface<ISimulatorFeaturesModule>();
+                        if (featuresModule != null)
+                        {
+                            OSDMap physXWaves = new()
+                            {
+                                ["Height"] = m_waveHeight,
+                                ["Style"] = m_waveStyle,
+                                ["Direction"] = m_waveDirection
+                            };
+                            featuresModule.AddOpenSimExtraFeature("PhysXWaves", physXWaves);
+                        }
+                    }
                 }
             }
             m_regionOriginX = pscene.RegionInfo.WorldLocX;

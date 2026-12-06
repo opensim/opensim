@@ -373,6 +373,13 @@
     ;; comma separated list of stun servers (in host:port format), for webrtc support, possible other uses in future
     StunServers = stun.l.google.com:19302, stun.cloudflare.com:3478
 
+[PhysX]
+    ;; experimental for DreamStorm water 
+    Waves = false
+	WaveHeight = 5.0
+	WaveStyle = 0.2
+	WaveDirection = 291.8
+	
 [AccessControl]
     ;# {AllowedClients} {} {Bar (|) separated list of allowed clients} {}
     ;; Bar (|) separated list of viewers which may gain access to the regions.
@@ -854,6 +861,12 @@
     ;# {AvatarToAvatarCollisionsByDefault} {[Startup]physics:BulletSim} {Should avatars collide with each other?} {true false} true
     AvatarToAvatarCollisionsByDefault = true
 
+[ODEPhysicsSettings]
+	;; experimental for ubODE DreamStorm water
+	DreamStorm_Waves = false
+	DreamStorm_WaveHeight = 5.0
+	DreamStorm_WaveStyle = 0.2
+	DreamStorm_WaveDirection = 291.8
 
 [RemoteAdmin]
     ;; This is the remote admin module, which uses XMLRPC requests to

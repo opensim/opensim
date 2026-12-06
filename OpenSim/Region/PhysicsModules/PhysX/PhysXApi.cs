@@ -685,6 +685,7 @@ namespace OpenSim.Region.PhysicsModule.PhysX
 
             PxCapsuleControllerDesc* desc = PxCapsuleControllerDesc_new_alloc();
             PxCapsuleControllerDesc_setToDefault_mut(desc);
+
             SetCapsuleSize(desc, radius, height);
             desc->upDirection = PxVec3_new_3(0f, 0f, 1f);
             desc->position = PxExtendedVec3_new_1(position.X, position.Y, position.Z);
