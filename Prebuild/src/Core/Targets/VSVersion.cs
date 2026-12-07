@@ -64,6 +64,7 @@ namespace Prebuild.Core.Targets
         VS15,
         VS17,
         VS19,
-        VS22
+        VS22,
+        VS26
     }
 }

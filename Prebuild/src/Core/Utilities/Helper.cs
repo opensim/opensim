@@ -253,8 +253,6 @@ namespace Prebuild.Core.Utilities
             return true;
         }
 
-        static readonly char seperator = Path.DirectorySeparatorChar;
-
         // This little gem was taken from the NeL source, thanks guys!
         /// <summary>
         /// Makes a relative path
@@ -264,8 +262,8 @@ namespace Prebuild.Core.Utilities
         /// <returns>Path that will get from startPath to endPath</returns>
         public static string MakePathRelativeTo(string startPath, string endPath)
         {
-            string tmp = NormalizePath(startPath, seperator);
-            string src = NormalizePath(endPath, seperator);
+            string tmp = NormalizePath(startPath, Path.DirectorySeparatorChar);
+            string src = NormalizePath(endPath, Path.DirectorySeparatorChar);
             string prefix = "";
 
             while (true)
@@ -278,14 +276,14 @@ namespace Prebuild.Core.Utilities
                     {
                         return "./";
                     }
-                    if ((src.Length > tmp.Length) && src[tmp.Length - 1] != seperator)
+                    if ((src.Length > tmp.Length) && src[tmp.Length - 1] != Path.DirectorySeparatorChar)
                     {
                     }
                     else
                     {
                         ret = prefix + endPath.Substring(size, endPath.Length - size);
                         ret = ret.Trim();
-                        if (ret[0] == seperator)
+                        if (ret[0] == Path.DirectorySeparatorChar)
                         {
                             ret = "." + ret;
                         }
@@ -300,8 +298,8 @@ namespace Prebuild.Core.Utilities
                     break;
                 }
 
-                int lastPos = tmp.LastIndexOf(seperator, tmp.Length - 2);
-                int prevPos = tmp.IndexOf(seperator);
+                int lastPos = tmp.LastIndexOf(Path.DirectorySeparatorChar, tmp.Length - 2);
+                int prevPos = tmp.IndexOf(Path.DirectorySeparatorChar);
 
                 if ((lastPos == prevPos) || (lastPos == -1))
                 {
@@ -309,7 +307,7 @@ namespace Prebuild.Core.Utilities
                 }
 
                 tmp = tmp.Substring(0, lastPos + 1);
-                prefix += ".." + seperator.ToString();
+                prefix += ".." + Path.DirectorySeparatorChar;
             }
 
             return endPath;
@@ -413,7 +411,7 @@ namespace Prebuild.Core.Utilities
             }
 
             ret += name;
-            if (!name.EndsWith("." + ext))
+            if (!string.IsNullOrEmpty(ext) && !name.EndsWith("." + ext))
             {
                 ret += "." + ext;
             }
