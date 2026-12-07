@@ -531,8 +531,14 @@ namespace OpenSim.Region.CoreModules.Asset
 
                 // current format, or a file written by older versions with BinaryFormatter.
                 // Neither path uses BinaryFormatter, which must not be used to read data.
-                if (AssetBase.TryDecodeCacheFormat(bytes, out asset) || AssetBase.DecodeFromNRBF(bytes, out asset))
+                if (AssetBase.TryDecodeCacheFormat(bytes, out asset))
                     m_DiskHits++;
+
+                else if (AssetBase.DecodeFromNRBF(bytes, out asset))
+                {
+                    m_DiskHits++;
+                    UpdateFileCache(asset.ID, asset, true);
+                }
                 else
                 {
                     asset = null;
