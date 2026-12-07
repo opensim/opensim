@@ -1087,6 +1087,7 @@ namespace OpenSim.Region.OptionalModules.Materials
                 {
                     // store only what differs from the default (offset 0/0, scale 1/1, rotation 0), like the LL viewer
                     // does in LLGLTFMaterial::getOverrideLLSD; full transforms made the override echo exceed one UDP packet
+
                     OSDMap tmpmap = new OSDMap();
                     if (trmap.TryGetValue("offset", out tmposd) && tmposd is OSDArray offset)
                     {

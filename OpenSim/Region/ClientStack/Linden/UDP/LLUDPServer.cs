@@ -1598,7 +1598,6 @@ namespace OpenSim.Region.ClientStack.LindenUDP
                         return;
                     }
 
-
                     m_log.Debug("[LLUDPSERVER]: Client created");
 
                     Queue<UDPPacketBuffer> queue = null;
