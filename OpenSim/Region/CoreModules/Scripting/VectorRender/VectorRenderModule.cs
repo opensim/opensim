@@ -35,6 +35,7 @@ using System.Net;
 using Nini.Config;
 using OpenMetaverse;
 using OpenMetaverse.Imaging;
+using OpenSim.Framework;
 using OpenSim.Region.CoreModules.Scripting.DynamicTexture;
 using OpenSim.Region.Framework.Interfaces;
 using OpenSim.Region.Framework.Scenes;
@@ -60,6 +61,7 @@ namespace OpenSim.Region.CoreModules.Scripting.VectorRender
 
         private Scene m_scene;
         private IDynamicTextureManager m_textureManager;
+        private OutboundUrlFilter m_outboundUrlFilter;
 
         private string m_fontName = "Arial";
 
@@ -145,6 +147,8 @@ namespace OpenSim.Region.CoreModules.Scripting.VectorRender
             {
                 m_fontName = cfg.GetString("font_name", m_fontName);
             }
+            m_outboundUrlFilter = new OutboundUrlFilter("ImageURLFilter", config);
+
             m_log.DebugFormat("[VECTORRENDERMODULE]: using font \"{0}\" for text rendering.", m_fontName);
 
             // We won't dispose of these explicitly since this module is only removed when the entire simulator
@@ -868,7 +872,17 @@ namespace OpenSim.Region.CoreModules.Scripting.VectorRender
         {
             try
             {
-                WebRequest request = HttpWebRequest.Create(url);
+                // url comes from a script: only http(s), and no requests to blocked (local/private) addresses
+                if (!Uri.TryCreate(url, UriKind.Absolute, out Uri uri) ||
+                        (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+                    return null;
+
+                if (m_outboundUrlFilter != null && !m_outboundUrlFilter.CheckAllowed(uri))
+                    return null;
+
+                HttpWebRequest request = (HttpWebRequest)WebRequest.Create(uri);
+                // a redirect could lead to a blocked address
+                request.AllowAutoRedirect = false;
 
                 using (HttpWebResponse response = (HttpWebResponse)(request).GetResponse())
                 {
