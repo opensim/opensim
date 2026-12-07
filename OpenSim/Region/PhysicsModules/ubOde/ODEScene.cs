@@ -357,6 +357,22 @@ namespace OpenSim.Region.PhysicsModule.ubOde
             }
 
             m_meshWorker = new ODEMeshWorker(this, m_log, mesher, physicsconfig);
+
+            if(m_DreamStorm_Waves)
+            {
+                ISimulatorFeaturesModule featuresModule = m_frameWorkScene.RequestModuleInterface<ISimulatorFeaturesModule>();
+                if (featuresModule != null)
+                {
+                    OSDMap physXWaves = new()
+                    {
+                        ["Height"] = m_DreamStorm_WaveHeight,
+                        ["Style"] = m_DreamStorm_WaveStyle,
+                        ["Direction"] = m_DreamStorm_WaveDirection
+                    };
+                    featuresModule.AddOpenSimExtraFeature("PhysXWaves", physXWaves);
+                }
+            }
+
             m_frameWorkScene.PhysicsEnabled = true;
         }
         /// <summary>
@@ -480,23 +496,9 @@ namespace OpenSim.Region.PhysicsModule.ubOde
                         //Direction: the direction the waves travel, in compass degrees (0 = north, 90 = east).
 	                    m_DreamStorm_WaveDirection = physicsconfig.GetFloat("m_DreamStorm_WaveDirection" , m_DreamStorm_WaveDirection);
 
-                        m_waves = new(m_DreamStorm_WaveHeight, m_DreamStorm_WaveStyle, m_DreamStorm_WaveDirection);
+                        m_waves = new(m_DreamStorm_WaveHeight, m_DreamStorm_WaveStyle, m_DreamStorm_WaveDirection, gravityz);
                         if(m_waves == null)
                             m_DreamStorm_Waves = false;
-                        else
-                        {
-                            ISimulatorFeaturesModule featuresModule = m_frameWorkScene.RequestModuleInterface<ISimulatorFeaturesModule>();
-                            if (featuresModule != null)
-                            {
-                                OSDMap physXWaves = new()
-                                {
-                                    ["Height"] = m_DreamStorm_WaveHeight,
-                                    ["Style"] = m_DreamStorm_WaveStyle,
-                                    ["Direction"] = m_DreamStorm_WaveDirection
-                                };
-                                featuresModule.AddOpenSimExtraFeature("PhysXWaves", physXWaves);
-                            }
-                        }
                     }
                 }
             }
