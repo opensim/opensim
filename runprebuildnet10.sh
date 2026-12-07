@@ -17,7 +17,7 @@ case "$1" in
 
 
   *)
-
+    cp bin/bin\System.Drawing.Common.dll.linux bin/bin\System.Drawing.Common.dll
     dotnet bin/prebuild.dll /target vs2026 /targetframework net10_0 /excludedir = "obj | bin" /file prebuild.xml
     echo "dotnet build -c Release OpenSim.sln" > compile.sh
     chmod +x compile.sh

@@ -1,5 +1,6 @@
 @echo OFF
 
+copy bin\System.Drawing.Common.dll.win bin\System.Drawing.Common.dll
 
 dotnet bin\prebuild.dll /target vs2026 /targetframework net10_0 /excludedir = "obj | bin" /file prebuild.xml
 
