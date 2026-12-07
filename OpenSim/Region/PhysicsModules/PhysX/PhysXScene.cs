@@ -189,7 +189,6 @@ namespace OpenSim.Region.PhysicsModule.PhysX
         private float m_waveStyle = 0.2f;
         private float m_waveDirection = 90f;
         private bool m_wavesFromEnvironment = true;
-        private ISimulatorFeaturesModule m_simFeatures;
 
         // [PhysX] WaveViewerWarning: on a waves region, a visitor whose viewer does not draw the waves gets a
         // popup with a download link, once per visit. A viewer draws them when its name holds one of

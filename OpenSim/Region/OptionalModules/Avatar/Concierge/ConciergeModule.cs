@@ -314,7 +314,6 @@ namespace OpenSim.Region.OptionalModules.Avatar.Concierge
         }
 
 
-
         public void OnClientLoggedOut(IClientAPI client)
         {
             client.OnLogout -= OnClientLoggedOut;
@@ -342,7 +341,6 @@ namespace OpenSim.Region.OptionalModules.Avatar.Concierge
                 UpdateBroker(scene);
             }
         }
-
 
         public void OnMakeChildAgent(ScenePresence agent)
         {

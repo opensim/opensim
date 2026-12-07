@@ -82,7 +82,6 @@ namespace OpenSim.Framework.Servers.HttpServer
             return Array.Empty<byte>();
         }
 
-
         private string GetRemoteAddr(IOSHttpRequest httpRequest)
         {
             string remoteaddr = string.Empty;

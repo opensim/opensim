@@ -27,17 +27,11 @@
 
 using System;
 using System.Timers;
-using System.Collections;
 using System.Collections.Generic;
 using System.IO;
-using System.Diagnostics;
-using System.Reflection;
 using System.Threading;
 using OpenMetaverse;
 using OpenSim.Framework;
-using OpenSim.Region.Framework.Interfaces;
-using OpenSim.Region.PhysicsModules.SharedBase;
-using OpenSim.Region.Framework.Scenes.Serialization;
 using Timer = System.Timers.Timer;
 using log4net;
 

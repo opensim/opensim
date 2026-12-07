@@ -101,7 +101,6 @@ namespace OpenSim.Framework.Servers.HttpServer
             }
 
             return clientstring;
-
         }
 
     }
