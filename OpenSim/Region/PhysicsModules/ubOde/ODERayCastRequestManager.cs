@@ -64,9 +64,12 @@ namespace OpenSim.Region.PhysicsModule.ubOde
         private const int MaxTimePerCallMS = 30;
 
         /// <summary>
-        /// ODE near callback delegate
+        /// ODE near callback, native function pointer; this manager passed in ODE data argument as a GCHandle
         /// </summary>
-        private readonly UBOdeNative.NearCallback nearCallback;
+        private static readonly unsafe IntPtr s_nearCallbackFn =
+            (IntPtr)(delegate* unmanaged[Cdecl]<IntPtr, IntPtr, IntPtr, void>)&NearNative;
+        private GCHandle m_selfHandle;
+        private IntPtr m_selfPtr;
         private static readonly ILog m_log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
         private readonly List<ContactResult> m_contactResults = new(ResultsMaxCount);
         private readonly object m_contactResultsLock = new();
@@ -78,7 +81,8 @@ namespace OpenSim.Region.PhysicsModule.ubOde
         {
             m_scene = pScene;
             m_contacts = pScene.m_contacts;
-            nearCallback = near;
+            m_selfHandle = GCHandle.Alloc(this, GCHandleType.Weak);
+            m_selfPtr = GCHandle.ToIntPtr(m_selfHandle);
             ray = UBOdeNative.CreateRay(IntPtr.Zero, 1.0f);
             UBOdeNative.GeomSetCategoryBits(ray, 0);
         }
@@ -215,7 +219,7 @@ namespace OpenSim.Region.PhysicsModule.ubOde
 
             // Collide tests
             if ((CurrentRayFilter & FilterActiveSpace) != 0)
-                UBOdeNative.SpaceCollide2(ray, m_scene.ActiveSpace, IntPtr.Zero, nearCallback);
+                UBOdeNative.SpaceCollide2Fn(ray, m_scene.ActiveSpace, m_selfPtr, s_nearCallbackFn);
 
             if ((CurrentRayFilter & RayFilterFlags.agent) != 0)
             {
@@ -233,7 +237,7 @@ namespace OpenSim.Region.PhysicsModule.ubOde
             }
 
             if ((CurrentRayFilter & FilterStaticSpace) != 0 && (m_contactResults.Count < CurrentMaxCount))
-                UBOdeNative.SpaceCollide2(ray, m_scene.StaticSpace, IntPtr.Zero, nearCallback);
+                UBOdeNative.SpaceCollide2Fn(ray, m_scene.StaticSpace, m_selfPtr, s_nearCallbackFn);
 
             if ((CurrentRayFilter & RayFilterFlags.land) != 0 && (m_contactResults.Count < CurrentMaxCount))
             {
@@ -305,7 +309,7 @@ namespace OpenSim.Region.PhysicsModule.ubOde
             UBOdeNative.GeomRaySet(ray, req.Origin.X, req.Origin.Y, req.Origin.Z, req.Normal.X, req.Normal.Y, req.Normal.Z);
 
             // Collide test
-            UBOdeNative.SpaceCollide2(ray, geom, IntPtr.Zero, nearCallback); // still do this to have full AABB pre test
+            UBOdeNative.SpaceCollide2Fn(ray, geom, m_selfPtr, s_nearCallbackFn); // still do this to have full AABB pre test
 
             if (req.callbackMethod is RaycastCallback callback)
             {
@@ -349,8 +353,23 @@ namespace OpenSim.Region.PhysicsModule.ubOde
             }
         }
 
+        [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]
+        private static void NearNative(IntPtr data, IntPtr g1, IntPtr g2)
+        {
+            try
+            {
+                if (GCHandle.FromIntPtr(data).Target is ODERayCastRequestManager mgr)
+                    mgr.near(g1, g2);
+            }
+            catch (Exception e)
+            {
+                // exceptions can not cross into native code
+                m_log.Warn("[PHYSICS Ray]: near callback failed: " + e.Message);
+            }
+        }
+
         // This is the standard Near. g1 is the ray
-        private void near(IntPtr dummy, IntPtr g1, IntPtr g2)
+        private void near(IntPtr g1, IntPtr g2)
         {
             if (g2 == IntPtr.Zero)
                 return;
@@ -362,7 +381,7 @@ namespace OpenSim.Region.PhysicsModule.ubOde
             {
                 try
                 {
-                    UBOdeNative.SpaceCollide2(g1, g2, IntPtr.Zero, nearCallback);
+                    UBOdeNative.SpaceCollide2Fn(g1, g2, m_selfPtr, s_nearCallbackFn);
                 }
                 catch (Exception e)
                 {
@@ -385,7 +404,7 @@ namespace OpenSim.Region.PhysicsModule.ubOde
             if (count == 0)
                 return;
 
-            m_scene.actor_name_map.TryGetValue(g2, out PhysicsActor p2);
+            PhysicsActor p2 = ODEScene.GetGeomActor(g2);
 
             if (p2 is null || p2.PhysicsActorType != (int)ActorTypes.Prim)
                 return;
@@ -592,6 +611,12 @@ namespace OpenSim.Region.PhysicsModule.ubOde
             {
                 UBOdeNative.GeomDestroy(ray);
                 ray = IntPtr.Zero;
+            }
+
+            if (m_selfHandle.IsAllocated)
+            {
+                m_selfHandle.Free();
+                m_selfPtr = IntPtr.Zero;
             }
         }
     }

@@ -516,6 +516,7 @@ namespace OpenSim.Region.PhysicsModule.ubOde
         [DllImport("ubode", CallingConvention = CallingConvention.Cdecl, EntryPoint = "dBodyGetAutoDisableTime"), SuppressUnmanagedCodeSecurity]
         internal static extern dReal BodyGetAutoDisableTime(IntPtr body);
 
+        [SuppressGCTransition]
         [DllImport("ubode", CallingConvention = CallingConvention.Cdecl, EntryPoint = "dBodyGetAngularVel"), SuppressUnmanagedCodeSecurity]
         internal extern unsafe static Vector3* BodyGetAngularVelUnsafe(IntPtr body);
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -568,6 +569,7 @@ namespace OpenSim.Region.PhysicsModule.ubOde
         [DllImport("ubode", CallingConvention = CallingConvention.Cdecl, EntryPoint = "dBodyGetJoint"), SuppressUnmanagedCodeSecurity]
         internal static extern IntPtr BodyGetJoint(IntPtr body, int index);
 
+        [SuppressGCTransition]
         [DllImport("ubode", CallingConvention = CallingConvention.Cdecl, EntryPoint = "dBodyGetLinearVel"), SuppressUnmanagedCodeSecurity]
         internal extern unsafe static Vector3* BodyGetLinearVelUnsafe(IntPtr body);
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -660,9 +662,11 @@ namespace OpenSim.Region.PhysicsModule.ubOde
         [DllImport("ubode", CallingConvention = CallingConvention.Cdecl, EntryPoint = "dBodyGetNextGeom"), SuppressUnmanagedCodeSecurity]
         internal static extern IntPtr dBodyGetNextGeom(IntPtr Geom);
 
+        [SuppressGCTransition]
         [DllImport("ubode", CallingConvention = CallingConvention.Cdecl, EntryPoint = "dBodyIsEnabled"), SuppressUnmanagedCodeSecurity]
+        private static extern int dBodyIsEnabled(IntPtr body);
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static extern bool BodyIsEnabled(IntPtr body);
+        internal static bool BodyIsEnabled(IntPtr body) { return dBodyIsEnabled(body) != 0; }
 
         [DllImport("ubode", CallingConvention = CallingConvention.Cdecl, EntryPoint = "dBodySetAngularVel"), SuppressUnmanagedCodeSecurity]
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -1017,9 +1021,11 @@ namespace OpenSim.Region.PhysicsModule.ubOde
         [DllImport("ubode", CallingConvention = CallingConvention.Cdecl, EntryPoint = "dGeomGetAABB"), SuppressUnmanagedCodeSecurity]
         internal static extern void GeomGetAABB(IntPtr geom, out AABB aabb);
 
+        [SuppressGCTransition]
         [DllImport("ubode", CallingConvention = CallingConvention.Cdecl, EntryPoint = "dGeomGetBody"), SuppressUnmanagedCodeSecurity]
         internal static extern IntPtr GeomGetBody(IntPtr geom);
 
+        [SuppressGCTransition]
         [DllImport("ubode", CallingConvention = CallingConvention.Cdecl, EntryPoint = "dGeomGetCategoryBits"), SuppressUnmanagedCodeSecurity]
         internal static extern uint GeomGetCategoryBits(IntPtr geom);
 
@@ -1029,9 +1035,11 @@ namespace OpenSim.Region.PhysicsModule.ubOde
         [DllImport("ubode", CallingConvention = CallingConvention.Cdecl, EntryPoint = "dGeomGetCollideBits"), SuppressUnmanagedCodeSecurity]
         internal static extern uint GeomGetCollideBits(IntPtr geom);
 
+        [SuppressGCTransition]
         [DllImport("ubode", CallingConvention = CallingConvention.Cdecl, EntryPoint = "dGeomGetClass"), SuppressUnmanagedCodeSecurity]
         internal static extern GeomClassID GeomGetClass(IntPtr geom);
 
+        [SuppressGCTransition]
         [DllImport("ubode", CallingConvention = CallingConvention.Cdecl, EntryPoint = "dGeomGetData"), SuppressUnmanagedCodeSecurity]
         internal static extern IntPtr GeomGetData(IntPtr geom);
 
@@ -1051,6 +1059,7 @@ namespace OpenSim.Region.PhysicsModule.ubOde
             unsafe { return *(GeomGetOffsetRotationUnsafe(geom)); }
         }
 
+        [SuppressGCTransition]
         [DllImport("ubode", CallingConvention = CallingConvention.Cdecl, EntryPoint = "dGeomGetPosition"), SuppressUnmanagedCodeSecurity]
         internal extern unsafe static Vector3* GeomGetPositionUnsafe(IntPtr geom);
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -1068,6 +1077,7 @@ namespace OpenSim.Region.PhysicsModule.ubOde
             }
         }
 
+        [SuppressGCTransition]
         [DllImport("ubode", CallingConvention = CallingConvention.Cdecl, EntryPoint = "dGeomGetQuaternion"), SuppressUnmanagedCodeSecurity]
         internal static extern void GeomCopyQuaternion(IntPtr geom, out Quaternion q);
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -1077,6 +1087,7 @@ namespace OpenSim.Region.PhysicsModule.ubOde
             return new OMV.Quaternion(qtmp.X, qtmp.Y, qtmp.Z, qtmp.W);
         }
 
+        [SuppressGCTransition]
         [DllImport("ubode", CallingConvention = CallingConvention.Cdecl, EntryPoint = "dGeomGetQuaternion"), SuppressUnmanagedCodeSecurity]
         internal static extern void GeomCopyQuaternion(IntPtr geom, out dReal X);
 
@@ -1187,8 +1198,11 @@ namespace OpenSim.Region.PhysicsModule.ubOde
         [DllImport("ubode", CallingConvention = CallingConvention.Cdecl, EntryPoint = "dGeomIsOffset"), SuppressUnmanagedCodeSecurity]
         internal static extern bool GeomIsOffset(IntPtr geom);
 
+        [SuppressGCTransition]
         [DllImport("ubode", CallingConvention = CallingConvention.Cdecl, EntryPoint = "dGeomIsSpace"), SuppressUnmanagedCodeSecurity]
-        internal static extern bool GeomIsSpace(IntPtr geom);
+        private static extern int dGeomIsSpace(IntPtr geom);
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal static bool GeomIsSpace(IntPtr geom) { return dGeomIsSpace(geom) != 0; }
 
         [DllImport("ubode", CallingConvention = CallingConvention.Cdecl, EntryPoint = "dGeomPlaneGetParams"), SuppressUnmanagedCodeSecurity]
         internal static extern void GeomPlaneGetParams(IntPtr geom, ref Vector4 result);
@@ -1516,6 +1530,7 @@ namespace OpenSim.Region.PhysicsModule.ubOde
         [DllImport("ubode", CallingConvention = CallingConvention.Cdecl, EntryPoint = "dJointAddSliderForce"), SuppressUnmanagedCodeSecurity]
         internal static extern void JointAddSliderForce(IntPtr joint, dReal force);
 
+        [SuppressGCTransition]
         [DllImport("ubode", CallingConvention = CallingConvention.Cdecl, EntryPoint = "dJointAttach"), SuppressUnmanagedCodeSecurity]
         internal static extern void JointAttach(IntPtr joint, IntPtr body1, IntPtr body2);
 
@@ -1984,6 +1999,13 @@ namespace OpenSim.Region.PhysicsModule.ubOde
 
         [DllImport("ubode", CallingConvention = CallingConvention.Cdecl, EntryPoint = "dSpaceCollide2"), SuppressUnmanagedCodeSecurity]
         internal static extern void SpaceCollide2(IntPtr space1, IntPtr space2, IntPtr data, NearCallback callback);
+
+        // callback must be a static [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])] function pointer
+        [DllImport("ubode", CallingConvention = CallingConvention.Cdecl, EntryPoint = "dSpaceCollide"), SuppressUnmanagedCodeSecurity]
+        internal static extern void SpaceCollideFn(IntPtr space, IntPtr data, IntPtr callback);
+
+        [DllImport("ubode", CallingConvention = CallingConvention.Cdecl, EntryPoint = "dSpaceCollide2"), SuppressUnmanagedCodeSecurity]
+        internal static extern void SpaceCollide2Fn(IntPtr space1, IntPtr space2, IntPtr data, IntPtr callback);
 
         [DllImport("ubode", CallingConvention = CallingConvention.Cdecl, EntryPoint = "dSpaceDestroy"), SuppressUnmanagedCodeSecurity]
         internal static extern void SpaceDestroy(IntPtr space);

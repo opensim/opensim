@@ -1011,7 +1011,7 @@ namespace OpenSim.Region.PhysicsModule.ubOde
             */
             if (collider != IntPtr.Zero)
             {
-                m_parent_scene.actor_name_map.Remove(collider);
+                m_parent_scene.RemoveGeomActor(collider);
                 //m_parent_scene.waitForSpaceUnlock(m_parent_scene.CharsSpace);
                 UBOdeNative.GeomDestroy(collider);
                 collider = IntPtr.Zero;
@@ -1818,7 +1818,7 @@ namespace OpenSim.Region.PhysicsModule.ubOde
                     AvatarGeomAndBodyDestroy();
                     AvatarGeomAndBodyCreate();
 
-                    m_parent_scene.actor_name_map[collider] = this;
+                    m_parent_scene.AddGeomActor(collider, this);
                     m_parent_scene.AddCharacter(this);
                 }
                 else
