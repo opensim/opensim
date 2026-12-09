@@ -2592,6 +2592,33 @@ namespace OpenSim.Region.ScriptEngine.Shared.Api
             }
         }
 
+        public void llSetAgentRot( LSL_Rotation rot, LSL_Integer flags )
+        {
+            if (m_item.PermsGranter.IsZero())
+                return;
+
+            if ((m_item.PermsMask & ScriptBaseClass.PERMISSION_TRIGGER_ANIMATION) == 0)
+            {
+                Error("llSetAgentRot","PERMISSION_TRIGGER_ANIMATION permission not set");
+                return;
+            }
+
+            ScenePresence sp = World.GetScenePresence(m_item.PermsGranter);
+            if(sp is null || sp.ParentID != 0)
+                return;
+
+            Quaternion sprot = new(0,0,(float)rot.z,(float)rot.s);
+            sprot.Normalize();
+            sp.AllowMovement = false;
+            sp.Rotation = sprot;
+            sp.FullUpdateFlags = 285346109;
+            sp.SendAvatarDataToAgentNF(sp);
+            sp.FullUpdateFlags = 0;
+            sp.SendAvatarDataToAgentNF(sp);
+            sp.AllowMovement = true;
+            //sp.SendTerseUpdateToAllClients();
+        }
+
         /// <summary>
         /// See http://lslwiki.net/lslwiki/wakka.php?wakka=ChildRotation
         /// </summary>

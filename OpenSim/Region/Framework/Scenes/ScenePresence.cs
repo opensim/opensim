@@ -683,6 +683,8 @@ namespace OpenSim.Region.Framework.Scenes
          }
 
         public bool AllowMovement { get; set; }
+        public uint FullUpdateFlags { get; set; }
+
 
         private bool m_setAlwaysRun;
         public bool SetAlwaysRun

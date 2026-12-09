@@ -2905,5 +2905,11 @@ namespace OpenSim.Region.ScriptEngine.Shared.ScriptBase
         {
             m_LSL_Functions.llSetRenderMaterial(material, face);
         }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public void llSetAgentRot( LSL_Rotation rot, LSL_Integer flags )
+        {
+            m_LSL_Functions.llSetAgentRot( rot, flags );
+        }
     }
 }
