@@ -113,6 +113,7 @@ namespace Prebuild.Core.Targets
                 case FrameworkVersion.net9_0:
                     return "ToolsVersion=\"17.0\"";
                 case FrameworkVersion.net10_0:
+                case FrameworkVersion.net11_0:
                     return "ToolsVersion=\"18.0\"";
                 case FrameworkVersion.netstandard2_0:
                 case FrameworkVersion.v4_8:

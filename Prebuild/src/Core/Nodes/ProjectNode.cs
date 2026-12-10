@@ -122,7 +122,8 @@ namespace Prebuild.Core.Nodes
         net7_0,
         net8_0,
         net9_0,
-        net10_0
+        net10_0,
+        net11_0
     }
 
     /// <summary>
@@ -184,6 +185,7 @@ namespace Prebuild.Core.Nodes
            {FrameworkVersion.net8_0, "NET8_0" },
            {FrameworkVersion.net9_0, "NET9_0" },
            {FrameworkVersion.net10_0, "NET10_0" },
+           {FrameworkVersion.net11_0, "NET11_0" },
         };
         #endregion
 
