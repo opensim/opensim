@@ -2611,9 +2611,10 @@ namespace OpenSim.Region.ScriptEngine.Shared.Api
             sprot.Normalize();
             sp.AllowMovement = false;
             sp.Rotation = sprot;
-            sp.FullUpdateFlags = 285346109;
+            sp.UpdateFlags |= (uint)PrimFlags.DieAtEdge;
             sp.SendAvatarDataToAgentNF(sp);
-            sp.FullUpdateFlags = 0;
+            sp.SendAgentTerseUpdate(sp);
+            sp.UpdateFlags &= ~(uint)PrimFlags.DieAtEdge;
             sp.SendAvatarDataToAgentNF(sp);
             sp.AllowMovement = true;
             //sp.SendTerseUpdateToAllClients();
