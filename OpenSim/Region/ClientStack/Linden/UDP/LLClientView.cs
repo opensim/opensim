@@ -5427,11 +5427,11 @@ namespace OpenSim.Region.ClientStack.LindenUDP
                                     CreatePartImprovedTerseBlock((SceneObjectPart)eu.Entity, ref data, (eu.Flags & PrimUpdateFlags.Textures) != 0);
                                 eu.Free();
                                 pos = (int)(data - bdata);
-                                --blocks;
                                 if (pos < LLUDPServer.MAXPAYLOAD)
                                 {
                                     //tau.Add(eu);
                                     ++count;
+                                    --blocks;
                                 }
                                 else if (blocks > 0)
                                 {
@@ -5455,6 +5455,7 @@ namespace OpenSim.Region.ClientStack.LindenUDP
                                     //tau = new List<EntityUpdate>(30);
                                     //tau.Add(eu);
                                     count = 1;
+                                    --blocks;
                                     buf = newbuf;
                                     break;
                                 }
