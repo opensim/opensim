@@ -4711,11 +4711,10 @@ namespace OpenSim.Region.Framework.Scenes
                             part.OffsetPosition = data.position;
                             updateType = updatetype.partterse;
                         }
+                        // UpdateRotation schedules its own update only when the rotation changed, so a move that
+                        // carries the unchanged rotation keeps the terse update set above.
                         if ((change & ObjectChangeType.Rotation) != 0)
-                        {
                             part.UpdateRotation(data.rotation);
-                            updateType = updatetype.none;
-                        }
                         if ((change & ObjectChangeType.Scale) != 0)
                         {
                             part.Resize(data.scale);
