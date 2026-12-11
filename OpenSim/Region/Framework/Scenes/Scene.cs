@@ -4020,6 +4020,7 @@ namespace OpenSim.Region.Framework.Scenes
             }
 
             ScenePresence sp;
+            bool closeEarlierSession = false;
 
             lock (m_removeClientLock)
             {
@@ -4028,6 +4029,19 @@ namespace OpenSim.Region.Framework.Scenes
                 // We need to ensure that we are not already removing the scene presence before we ask it not to be
                 // closed.
                 if (sp is not null && !sp.IsDeleted && sp.IsChildAgent &&
+                    (sp.LifecycleState == ScenePresenceState.Running || sp.LifecycleState == ScenePresenceState.PreRemove) &&
+                    sp.ControllingClient is not null && sp.ControllingClient.SessionId.NotEqual(acd.SessionID))
+                {
+                    // A child agent of an earlier session: a logout from a neighbour and a login here a moment later,
+                    // before the old region's close of its child agents arrived. Its client belongs to the old session
+                    // and circuit. Reused, it would be closed by the new session's UseCircuitCode
+                    // (LLUDPServer.AddClient), and that close removes the circuit registered below with it; the old
+                    // region's close could also remove it while this login uses it. Claim the close here, as CloseAgent
+                    // does, and close it below before the new circuit is registered.
+                    sp.LifecycleState = ScenePresenceState.Removing;
+                    closeEarlierSession = true;
+                }
+                else if (sp is not null && !sp.IsDeleted && sp.IsChildAgent &&
                     (sp.LifecycleState == ScenePresenceState.Running || sp.LifecycleState == ScenePresenceState.PreRemove))
                 {
                     m_log.Debug($"[SCENE]: Reusing existing child scene presence for {sp.Name}, state {sp.LifecycleState} in {Name}");
@@ -4061,6 +4075,17 @@ namespace OpenSim.Region.Framework.Scenes
                         m_log.Debug($"[SCENE]: Set DoNotCloseAfterTeleport for child scene presence {sp.Name} in {Name} because this region will attempt end-of-teleport close from a previous close.");
                     }
                 }
+            }
+
+            if (closeEarlierSession)
+            {
+                m_log.InfoFormat(
+                    "[SCENE]: Closing the child agent of an earlier session of {0} {1} in {2} for a new connection",
+                    sp.Name, sp.UUID, Name);
+
+                // a child agent: the connection-closed handlers do not log the user out
+                sp.ControllingClient.Close(true, true);
+                sp = null;
             }
 
             // Need to poll here in case we are currently deleting an sp.  Letting threads run over each other will
