@@ -5395,7 +5395,6 @@ namespace OpenSim.Region.ClientStack.LindenUDP
 
             if (terseUpdates is not null)
             {
-                int blocks = terseUpdates.Count;
                 //List<EntityUpdate> tau = new List<EntityUpdate>(30);
 
                 UDPPacketBuffer buf = OpenSimUDPBase.GetNewUDPBuffer(m_udpClient.RemoteEndPoint);
@@ -5431,9 +5430,8 @@ namespace OpenSim.Region.ClientStack.LindenUDP
                                 {
                                     //tau.Add(eu);
                                     ++count;
-                                    --blocks;
                                 }
-                                else if (blocks > 0)
+                                else
                                 {
                                     // we need more packets
                                     UDPPacketBuffer newbuf = OpenSimUDPBase.GetNewUDPBuffer(m_udpClient.RemoteEndPoint);
@@ -5455,7 +5453,6 @@ namespace OpenSim.Region.ClientStack.LindenUDP
                                     //tau = new List<EntityUpdate>(30);
                                     //tau.Add(eu);
                                     count = 1;
-                                    --blocks;
                                     buf = newbuf;
                                     break;
                                 }
@@ -6074,7 +6071,6 @@ namespace OpenSim.Region.ClientStack.LindenUDP
 
             if (objectPropertiesUpdates != null)
             {
-                int blocks = objectPropertiesUpdates.Count;
                 //List<EntityUpdate> tau = new List<EntityUpdate>(30);
 
                 UDPPacketBuffer buf = OpenSimUDPBase.GetNewUDPBuffer(m_udpClient.RemoteEndPoint);
@@ -6100,9 +6096,8 @@ namespace OpenSim.Region.ClientStack.LindenUDP
                     {
                         //tau.Add(eu);
                         ++count;
-                        --blocks;
                     }
-                    else if (blocks > 0)
+                    else
                     {
                         // we need more packets
                         UDPPacketBuffer newbuf = OpenSimUDPBase.GetNewUDPBuffer(m_udpClient.RemoteEndPoint);
@@ -6130,7 +6125,6 @@ namespace OpenSim.Region.ClientStack.LindenUDP
                         //tau = new List<EntityUpdate>(30);
                         //tau.Add(eu);
                         count = 1;
-                        --blocks;
                     }
                 }
 

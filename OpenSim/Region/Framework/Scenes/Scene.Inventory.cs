@@ -2304,12 +2304,7 @@ namespace OpenSim.Region.Framework.Scenes
                     continue;
 
                 if (grp.IsAttachment)
-                {
-                    if(!sp.IsGod || action != DeRezAction.Return || action != DeRezAction.Delete)
-                        continue;
-                    // this may break the attachment, but its a security action
-                    // viewers don't allow it anyways
-                }
+                    continue;
 
                 // If child prims have invalid perms, fix them
                 grp.AdjustChildPrimPermissions(false);
@@ -2350,7 +2345,7 @@ namespace OpenSim.Region.Framework.Scenes
                     {
                         if (Permissions.CanDeleteObject(grp, remoteClient))
                         {
-                            if(m_useTrashOnDelete || (sp.IsGod && grp.OwnerID.NotEqual(sp.UUID)))
+                            if(m_useTrashOnDelete || grp.OwnerID.NotEqual(sp.UUID))
                                 takeDeleteGroups.Add(grp);
                             else
                                 deleteGroups.Add(grp);

@@ -1278,7 +1278,7 @@ namespace OpenSim.Region.CoreModules.World.Permissions
             if (sp.IsGod)
                 return true;
 
-            if (IsFriendWithPerms(sog.UUID, sog.OwnerID))
+            if (IsFriendWithPerms(sp.UUID, sog.OwnerID))
                 return true;
 
             if (sog.GroupID.IsNotZero())

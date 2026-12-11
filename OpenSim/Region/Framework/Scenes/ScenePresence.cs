@@ -2856,12 +2856,9 @@ namespace OpenSim.Region.Framework.Scenes
             // from this location from time to time.
             CameraPosition = agentData.CameraCenter;
 
-            CameraAtAxis = agentData.CameraAtAxis;
-            CameraAtAxis.Normalize();
-            CameraLeftAxis = agentData.CameraLeftAxis;
-            CameraLeftAxis.Normalize();
-            CameraUpAxis = agentData.CameraUpAxis;
-            CameraUpAxis.Normalize();
+            CameraAtAxis = Vector3.Normalize(ref agentData.CameraAtAxis);
+            CameraLeftAxis = Vector3.Normalize(ref agentData.CameraLeftAxis);
+            CameraUpAxis = Vector3.Normalize(ref agentData.CameraUpAxis);
 
             CameraRotation = Util.Axes2Rot(CameraAtAxis, CameraLeftAxis, CameraUpAxis);
 
