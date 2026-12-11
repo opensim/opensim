@@ -381,7 +381,8 @@ namespace OpenSim.Region.PhysicsModule.ubOde
                 }
             }
 
-            m_frameWorkScene.PhysicsEnabled = true;
+            // m_frameWorkScene.PhysicsEnabled stays as the scene set it from the region's stored DisablePhysics;
+            // setting it here undid a stored disable at every start.
         }
         /// <summary>
         /// Initiailizes the scene
