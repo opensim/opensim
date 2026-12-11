@@ -98,6 +98,8 @@ namespace OpenSim.Region.Framework.Scenes
         /// If false then physical objects are disabled, though collisions will continue as normal.
         /// </summary>
 
+        bool m_PhysicsEnabledOption = true;
+
         public bool PhysicsEnabled
         {
             get
@@ -107,7 +109,7 @@ namespace OpenSim.Region.Framework.Scenes
 
             set
             {
-                m_physicsEnabled = value;
+                m_physicsEnabled = value && m_PhysicsEnabledOption;
 
                 if (PhysicsScene is IPhysicsParameters parameters)
                 {
@@ -882,7 +884,7 @@ namespace OpenSim.Region.Framework.Scenes
             // better in the future.
             m_scripts_enabled = !RegionInfo.RegionSettings.DisableScripts;
 
-            PhysicsEnabled = !RegionInfo.RegionSettings.DisablePhysics;
+            m_PhysicsEnabledOption = !RegionInfo.RegionSettings.DisablePhysics;
 
             m_simulatorVersion = simulatorVersion + " (" + Util.RuntimeInformationStr + ")";
 
@@ -1171,7 +1173,7 @@ namespace OpenSim.Region.Framework.Scenes
 
             PhysicalPrims = true;
             CollidablePrims = true;
-            PhysicsEnabled = true;
+            m_PhysicsEnabledOption = true;
 
             AllowAvatarCrossing = true;
 
