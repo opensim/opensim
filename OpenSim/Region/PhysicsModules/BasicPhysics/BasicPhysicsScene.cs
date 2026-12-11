@@ -191,8 +191,9 @@ namespace OpenSim.Region.PhysicsModule.BasicPhysics
                 }
 
                 float terrainHeight = 0;
+                // the heightmap is serialised with X as the row: height = map[y * sizeX + x]
                 if (_heightMap != null)
-                    terrainHeight = _heightMap[(int)actor.Position.Y * (int)m_regionExtent.Y + (int)actor.Position.X];
+                    terrainHeight = _heightMap[(int)actor.Position.Y * (int)m_regionExtent.X + (int)actor.Position.X];
 
                 float height = terrainHeight + actor.Size.Z;
 //                Console.WriteLine("height {0}, actorPosition {1}", height, actorPosition);
