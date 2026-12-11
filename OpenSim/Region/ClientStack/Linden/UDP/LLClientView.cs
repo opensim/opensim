@@ -7242,7 +7242,7 @@ namespace OpenSim.Region.ClientStack.LindenUDP
             else
                 zc.AddZeros(4);
 
-            zc.AddUInt(data.FullUpdateFlags); //update flags
+            zc.AddUInt(data.UpdateFlags); //update flags
 
             //pbs volume data 23
             //texture entry 2
