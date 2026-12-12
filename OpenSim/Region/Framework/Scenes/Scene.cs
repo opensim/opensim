@@ -100,6 +100,17 @@ namespace OpenSim.Region.Framework.Scenes
 
         bool m_PhysicsEnabledOption = true;
 
+        /// <summary>
+        /// The region's own physics switch (its Disable Physics setting, inverted). A physics engine
+        /// setting PhysicsEnabled at start does not override it; changing the region's setting at runtime
+        /// sets it.
+        /// </summary>
+        public bool PhysicsEnabledOption
+        {
+            get { return m_PhysicsEnabledOption; }
+            set { m_PhysicsEnabledOption = value; }
+        }
+
         public bool PhysicsEnabled
         {
             get
