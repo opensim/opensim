@@ -426,18 +426,32 @@ namespace OpenSim.Region.CoreModules.World.LightShare
                 }
             }
 
+            // resetting needs the same rights as saving (SetExtEnvironmentSettings)
+            bool success = false;
+            string message = null;
             if(parcel == -1)
             {
-                StoreOnRegion(null);
-                WindlightRefresh(0);
+                if (!m_scene.Permissions.CanIssueEstateCommand(agentID, false))
+                    message = "Insufficient estate permissions, settings has not been reset.";
+                else
+                {
+                    StoreOnRegion(null);
+                    WindlightRefresh(0);
+                    success = true;
+                }
             }
             else
             {
                 ILandObject land = m_scene.LandChannel.GetLandObject(parcel);
-                if (land is not null && land.LandData is not null)
+                if (land is null || land.LandData is null)
+                    message = "Could not locate requested parcel";
+                else if (!m_scene.Permissions.CanEditParcelProperties(agentID, land, GroupPowers.AllowEnvironment, true))
+                    message = "No permission to change parcel environment";
+                else
                 {
                     land.StoreEnvironment(null);
                     WindlightRefresh(0, false);
+                    success = true;
                 }
             }
 
@@ -445,7 +459,9 @@ namespace OpenSim.Region.CoreModules.World.LightShare
             LLSDxmlEncode2.AddMap(sb);
             LLSDxmlEncode2.AddElem("messageID", UUID.Zero, sb);
             LLSDxmlEncode2.AddElem("regionID", regionID, sb);
-            LLSDxmlEncode2.AddElem("success", true, sb);
+            LLSDxmlEncode2.AddElem("success", success, sb);
+            if (!success)
+                LLSDxmlEncode2.AddElem("message", message, sb);
             LLSDxmlEncode2.AddEndMap(sb);
             httpResponse.RawBuffer = LLSDxmlEncode2.EndToBytes(sb);
             httpResponse.StatusCode = (int)HttpStatusCode.OK;
