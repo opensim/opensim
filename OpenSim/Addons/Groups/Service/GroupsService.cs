@@ -312,6 +312,7 @@ namespace OpenSim.Groups
 
                 if (selected != null)
                     m.Title = selected.Data["Title"];
+
                 // A member's powers are those of every role they hold, not only the one whose title they show.
                 m.AgentPowers = PowersOf(rolemembershipsList, allRoles, ownerRoleID);
 

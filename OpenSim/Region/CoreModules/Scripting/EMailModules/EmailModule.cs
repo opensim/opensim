@@ -435,7 +435,7 @@ namespace OpenSim.Region.CoreModules.Scripting.EmailModules
                 if(!m_enableEmailToSMTP)
                     return; //smtp disabled
 
-                m_SMTPCount += (m_SMTPLastTime - now) * m_SMTP_MailsRate;
+                m_SMTPCount += (now - m_SMTPLastTime) * m_SMTP_MailsRate;
                 m_SMTPLastTime = now;
                 if (m_SMTPCount > m_SMTP_MailsPerDay)
                     m_SMTPCount = m_SMTP_MailsPerDay;
