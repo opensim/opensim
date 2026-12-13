@@ -118,24 +118,23 @@ namespace OpenSim.Region.Framework.Scenes.Animation
             using (MemoryStream ms = new MemoryStream())
             using (BinaryWriter iostream = new BinaryWriter(ms))
             {
-                iostream.Write(BinBVHUtil.ES(Utils.UInt16ToBytes(unknown0)));
-                iostream.Write(BinBVHUtil.ES(Utils.UInt16ToBytes(unknown1)));
-                iostream.Write(BinBVHUtil.ES(Utils.IntToBytes(Priority)));
-                iostream.Write(BinBVHUtil.ES(Utils.FloatToBytes(Length)));
+                iostream.Write(Utils.UInt16ToBytes(unknown0));
+                iostream.Write(Utils.UInt16ToBytes(unknown1));
+                iostream.Write(Utils.FloatToBytes(Length));
                 iostream.Write(BinBVHUtil.WriteNullTerminatedString(ExpressionName));
-                iostream.Write(BinBVHUtil.ES(Utils.FloatToBytes(InPoint)));
-                iostream.Write(BinBVHUtil.ES(Utils.FloatToBytes(OutPoint)));
-                iostream.Write(BinBVHUtil.ES(Utils.IntToBytes(Loop ? 1 : 0)));
-                iostream.Write(BinBVHUtil.ES(Utils.FloatToBytes(EaseInTime)));
-                iostream.Write(BinBVHUtil.ES(Utils.FloatToBytes(EaseOutTime)));
-                iostream.Write(BinBVHUtil.ES(Utils.UIntToBytes(HandPose)));
-                iostream.Write(BinBVHUtil.ES(Utils.UIntToBytes((uint)(Joints.Length))));
+                iostream.Write(Utils.FloatToBytes(InPoint));
+                iostream.Write(Utils.FloatToBytes(OutPoint));
+                iostream.Write(Utils.IntToBytes(Loop ? 1 : 0));
+                iostream.Write(Utils.FloatToBytes(EaseInTime));
+                iostream.Write(Utils.FloatToBytes(EaseOutTime));
+                iostream.Write(Utils.UIntToBytes(HandPose));
+                iostream.Write(Utils.UIntToBytes((uint)Joints.Length));
 
                 for (int i = 0; i < Joints.Length; i++)
                 {
                     Joints[i].WriteBytesToStream(iostream, InPoint, OutPoint);
                 }
-                iostream.Write(BinBVHUtil.ES(Utils.IntToBytes(0)));
+                iostream.Write(Utils.IntToBytes(0));
 
                 using (MemoryStream ms2 = (MemoryStream)iostream.BaseStream)
                     outputbytes = ms2.ToArray();
@@ -187,43 +186,21 @@ namespace OpenSim.Region.Framework.Scenes.Animation
         public BinBVHAnimation(byte[] animationdata)
         {
             int i = 0;
-            if (!BitConverter.IsLittleEndian)
-            {
-                unknown0 = Utils.BytesToUInt16(BinBVHUtil.EndianSwap(animationdata,i,2)); i += 2; // Always 1
-                unknown1 = Utils.BytesToUInt16(BinBVHUtil.EndianSwap(animationdata, i, 2)); i += 2; // Always 0
-                Priority = Utils.BytesToInt(BinBVHUtil.EndianSwap(animationdata, i, 4)); i += 4;
-                Length = Utils.BytesToFloat(BinBVHUtil.EndianSwap(animationdata, i, 4), 0); i += 4;
-            }
-            else
-            {
-                unknown0 = Utils.BytesToUInt16(animationdata, i); i += 2; // Always 1
-                unknown1 = Utils.BytesToUInt16(animationdata, i); i += 2; // Always 0
-                Priority = Utils.BytesToInt(animationdata, i); i += 4;
-                Length = Utils.BytesToFloat(animationdata, i); i += 4;
-            }
+ 
+            unknown0 = Utils.BytesToUInt16(animationdata, i); i += 2; // Always 1
+            unknown1 = Utils.BytesToUInt16(animationdata, i); i += 2; // Always 0
+            Priority = Utils.BytesToInt(animationdata, i); i += 4;
+            Length = Utils.BytesToFloat(animationdata, i); i += 4;
+
             ExpressionName = ReadBytesUntilNull(animationdata, ref i);
-            if (!BitConverter.IsLittleEndian)
-            {
-                InPoint = Utils.BytesToFloat(BinBVHUtil.EndianSwap(animationdata, i, 4), 0); i += 4;
-                OutPoint = Utils.BytesToFloat(BinBVHUtil.EndianSwap(animationdata, i, 4), 0); i += 4;
-                Loop = (Utils.BytesToInt(BinBVHUtil.EndianSwap(animationdata, i, 4)) != 0); i += 4;
-                EaseInTime = Utils.BytesToFloat(BinBVHUtil.EndianSwap(animationdata, i, 4), 0); i += 4;
-                EaseOutTime = Utils.BytesToFloat(BinBVHUtil.EndianSwap(animationdata, i, 4), 0); i += 4;
-                HandPose = Utils.BytesToUInt(BinBVHUtil.EndianSwap(animationdata, i, 4)); i += 4; // Handpose?
+            InPoint = Utils.BytesToFloat(animationdata, i); i += 4;
+            OutPoint = Utils.BytesToFloat(animationdata, i); i += 4;
+            Loop = (Utils.BytesToInt(animationdata, i) != 0); i += 4;
+            EaseInTime = Utils.BytesToFloat(animationdata, i); i += 4;
+            EaseOutTime = Utils.BytesToFloat(animationdata, i); i += 4;
+            HandPose = Utils.BytesToUInt(animationdata, i); i += 4; // Handpose?
 
-                m_jointCount = Utils.BytesToUInt(animationdata, i); i += 4; // Get Joint count
-            }
-            else
-            {
-                InPoint = Utils.BytesToFloat(animationdata, i); i += 4;
-                OutPoint = Utils.BytesToFloat(animationdata, i); i += 4;
-                Loop = (Utils.BytesToInt(animationdata, i) != 0); i += 4;
-                EaseInTime = Utils.BytesToFloat(animationdata, i); i += 4;
-                EaseOutTime = Utils.BytesToFloat(animationdata, i); i += 4;
-                HandPose = Utils.BytesToUInt(animationdata, i); i += 4; // Handpose?
-
-                m_jointCount = Utils.BytesToUInt(animationdata, i); i += 4; // Get Joint count
-            }
+            m_jointCount = Utils.BytesToUInt(animationdata, i); i += 4; // Get Joint count
             Joints = new binBVHJoint[m_jointCount];
 
             // deserialize the number of joints in the animation.
@@ -334,17 +311,10 @@ namespace OpenSim.Region.Framework.Scenes.Animation
                 0
                 ..  2 Keyframe data blocks
             */
-            if (!BitConverter.IsLittleEndian)
-            {
-                pJoint.Priority = Utils.BytesToInt(BinBVHUtil.EndianSwap(data, i, 4)); i += 4; // Joint Priority override?
-                rotationkeys = Utils.BytesToInt(BinBVHUtil.EndianSwap(data, i, 4)); i += 4; // How many rotation keyframes
-            }
-            else
-            {
-                pJoint.Priority = Utils.BytesToInt(data, i); i += 4; // Joint Priority override?
-                rotationkeys = Utils.BytesToInt(data, i); i += 4; // How many rotation keyframes
-            }
-
+ 
+            pJoint.Priority = Utils.BytesToInt(data, i); i += 4; // Joint Priority override?
+            rotationkeys = Utils.BytesToInt(data, i); i += 4; // How many rotation keyframes
+ 
             // argh! floats into two bytes!..   bad bad bad bad
             // After fighting with it for a while..  -1, to 1 seems to give the best results
             rotations = readKeys(data, ref i, rotationkeys, -1f, 1f);
@@ -356,14 +326,7 @@ namespace OpenSim.Region.Framework.Scenes.Animation
             }
 
 
-            if (!BitConverter.IsLittleEndian)
-            {
-                positionkeys = Utils.BytesToInt(BinBVHUtil.EndianSwap(data, i, 4)); i += 4; // How many position keyframes
-            }
-            else
-            {
-                positionkeys = Utils.BytesToInt(data, i); i += 4; // How many position keyframes
-            }
+            positionkeys = Utils.BytesToInt(data, i); i += 4; // How many position keyframes
 
             // Read in position keyframes
             // argh! more floats into two bytes!..  *head desk*
@@ -454,13 +417,13 @@ namespace OpenSim.Region.Framework.Scenes.Animation
         public void WriteBytesToStream(BinaryWriter iostream, float InPoint, float OutPoint)
         {
             iostream.Write(BinBVHUtil.WriteNullTerminatedString(Name));
-            iostream.Write(BinBVHUtil.ES(Utils.IntToBytes(Priority)));
-            iostream.Write(BinBVHUtil.ES(Utils.IntToBytes(rotationkeys.Length)));
+            iostream.Write(Utils.IntToBytes(Priority));
+            iostream.Write(Utils.IntToBytes(rotationkeys.Length));
             for (int i=0;i<rotationkeys.Length;i++)
             {
                 rotationkeys[i].WriteBytesToStream(iostream, InPoint, OutPoint,  -1f, 1f);
             }
-            iostream.Write(BinBVHUtil.ES(Utils.IntToBytes((positionkeys.Length))));
+            iostream.Write(Utils.IntToBytes(positionkeys.Length));
             for (int i = 0; i < positionkeys.Length; i++)
             {
                 positionkeys[i].WriteBytesToStream(iostream, InPoint, OutPoint, -256f, 256f);
@@ -485,10 +448,10 @@ namespace OpenSim.Region.Framework.Scenes.Animation
 
         public void WriteBytesToStream(BinaryWriter iostream, float InPoint, float OutPoint, float min, float max)
         {
-            iostream.Write(BinBVHUtil.ES(Utils.UInt16ToBytes(BinBVHUtil.FloatToUInt16(time, InPoint, OutPoint))));
-            iostream.Write(BinBVHUtil.ES(Utils.UInt16ToBytes(BinBVHUtil.FloatToUInt16(key_element.X, min, max))));
-            iostream.Write(BinBVHUtil.ES(Utils.UInt16ToBytes(BinBVHUtil.FloatToUInt16(key_element.Y, min, max))));
-            iostream.Write(BinBVHUtil.ES(Utils.UInt16ToBytes(BinBVHUtil.FloatToUInt16(key_element.Z, min, max))));
+            iostream.Write(Utils.UInt16ToBytes(BinBVHUtil.FloatToUInt16(time, InPoint, OutPoint)));
+            iostream.Write(Utils.UInt16ToBytes(BinBVHUtil.FloatToUInt16(key_element.X, min, max)));
+            iostream.Write(Utils.UInt16ToBytes(BinBVHUtil.FloatToUInt16(key_element.Y, min, max)));
+            iostream.Write(Utils.UInt16ToBytes(BinBVHUtil.FloatToUInt16(key_element.Z, min, max)));
         }
     }
 
@@ -549,28 +512,8 @@ namespace OpenSim.Region.Framework.Scenes.Animation
 
             return uival;
         }
-
-
-        /// <summary>
-        /// Endian Swap
-        /// Swaps endianness if necessary
-        /// </summary>
-        /// <param name="arr">Input array</param>
-        /// <returns></returns>
-        public static byte[] ES(byte[] arr)
-        {
-            if (!BitConverter.IsLittleEndian)
-                Array.Reverse(arr);
-            return arr;
-        }
-        public static byte[] EndianSwap(byte[] arr, int offset, int len)
-        {
-            byte[] bendian = new byte[offset + len];
-            Buffer.BlockCopy(arr, offset, bendian, 0, len);
-            Array.Reverse(bendian);
-            return bendian;
-        }
-
+ 
+ 
         public static byte[] WriteNullTerminatedString(string str)
         {
             byte[] output = new byte[str.Length + 1];
