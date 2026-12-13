@@ -419,6 +419,7 @@ namespace OpenSim.Groups
         {
             if (d())
             {
+                /*
                 object role;
                 lock (m_Cache)
                     if (m_Cache.TryGetValue("role-" + roleID.ToString(), out role))
@@ -431,6 +432,7 @@ namespace OpenSim.Groups
 
                         m_Cache.AddOrUpdate("role-" + roleID.ToString(), r, GROUPS_CACHE_TIMEOUT);
                     }
+                */
                 // Every member who holds the role has new powers: their cached memberships are out of date.
                 lock (m_Cache)
                     m_Cache.Clear();
@@ -452,11 +454,13 @@ namespace OpenSim.Groups
 
             lock (m_Cache)
             {
+                /*
                 m_Cache.Remove("role-" + roleID.ToString());
                 // also remove the list, because it will have an removed role
                 m_Cache.Remove("roles-" + groupID.ToString());
                 m_Cache.Remove("roles-" + groupID.ToString() + "-" + RequestingAgentID.ToString());
                 m_Cache.Remove("rolemembers-" + RequestingAgentID.ToString() + "-" + groupID.ToString());
+                */
                 // the members who held it have lost its powers
                 m_Cache.Clear();
             }

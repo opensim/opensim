@@ -262,24 +262,20 @@ namespace OpenSim.Groups
 
         public List<ExtendedGroupMembersData> GetGroupMembers(string RequestingAgentID, UUID GroupID)
         {
-            List<ExtendedGroupMembersData> members = [];
-
             GroupData group = m_Database.RetrieveGroup(GroupID);
             if (group == null)
-                return members;
+                return [];
 
             // Unfortunately this doesn't quite work on legacy group data because of a bug
             // that's also being fixed here on CreateGroup. The OwnerRoleID sent to the DB was wrong.
             // See how to find the ownerRoleID a few lines below.
-            UUID ownerRoleID = new UUID(group.Data["OwnerRoleID"]);
+            UUID ownerRoleID = OwnerRoleOf(group);
 
             RoleData[] roles = m_Database.RetrieveRoles(GroupID);
             if (roles == null || roles.Length == 0)
-                return members;
+                return [];
 
             List<RoleData> rolesList = new List<RoleData>(roles);
-            // The owners role is the one the group names, whatever its stored powers.
-            ownerRoleID = OwnerRoleOf(m_Database.RetrieveGroup(GroupID));
             List<RoleData> allRoles = new List<RoleData>(roles);
 
             // Check visibility?
@@ -297,9 +293,11 @@ namespace OpenSim.Groups
 
             MembershipData[] datas = m_Database.RetrieveMembers(GroupID);
             if (datas == null || datas.Length == 0)
-                return members;
+                return [];
 
             // OK, we have everything we need
+
+            List<ExtendedGroupMembersData> members = [];
 
             foreach (MembershipData d in datas)
             {
