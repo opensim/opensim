@@ -372,6 +372,9 @@ namespace OpenSim.Region.ClientStack.LindenUDP
 
         public void SetThrottles(byte[] throttleData, float factor)
         {
+            if(throttleData is null || throttleData.Length < 28)
+                return;
+
             byte[] adjData;
 
             if (!BitConverter.IsLittleEndian)

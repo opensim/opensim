@@ -12326,6 +12326,9 @@ namespace OpenSim.Region.ClientStack.LindenUDP
 
                         if (updatehandler != null)
                         {
+                            if(block.Data.Length < 12 * System.Numerics.BitOperations.PopCount((uint)(block.Type & 0x07)))
+                                continue;
+
                             ObjectChangeData udata = new();
 
                             /*ubit from ll JIRA:
