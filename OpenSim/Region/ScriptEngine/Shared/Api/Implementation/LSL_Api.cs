@@ -7516,6 +7516,86 @@ namespace OpenSim.Region.ScriptEngine.Shared.Api
             return AttachmentsList;
         }
 
+        public LSL_List llGetAttachedListFiltered(LSL_Key AvatarID, LSL_List options)
+        {
+            // since we do not have experiences, HUDs are only returned requested ans script is owned by the avatar.
+
+            if (!UUID.TryParse(AvatarID, out UUID avID) || avID.IsZero())
+                return new LSL_List("NOT_FOUND");
+
+            ScenePresence av = World.GetScenePresence(avID);
+            if (av is null || av.IsDeleted)
+                return new LSL_List("NOT_FOUND");
+
+            if (av.IsChildAgent || av.IsInTransit)
+                return new LSL_List("NOT_ON_REGION");
+
+            List<SceneObjectGroup> Attachments = av.GetAttachments();
+
+            bool denyHUDs = true;
+            bool anyhud = false;
+            HashSet<int> requestedPoints = [];
+
+            if (options is not null)
+            {
+                for (int i = 0; i < options.Length - 1; i += 2)
+                {
+                    if (!options.TryGetIntegerItem(i, out int optionType))
+                        continue;
+                    if (!options.TryGetIntegerItem(i + 1, out int optionValue))
+                        continue;
+
+                    switch (optionType)
+                    {
+                        case ScriptBaseClass.FILTER_INCLUDE:
+                        {
+                            if (optionValue == ScriptBaseClass.ATTACH_ANY_HUD)
+                                anyhud = true;
+                            else
+                                requestedPoints.Add(optionValue);
+                            break;
+                        }
+                        case ScriptBaseClass.FILTER_FLAGS:
+                        {
+                            if (optionValue == ScriptBaseClass.FILTER_FLAG_HUDS)
+                                denyHUDs = false;
+                            break;
+                        }
+                    }
+                }
+                denyHUDs |= av.UUID.NotEqual(m_host.OwnerID);
+            }
+
+            LSL_List AttachmentsList = new();
+
+            if (requestedPoints.Count > 0)
+            {
+                foreach (SceneObjectGroup Attachment in Attachments)
+                {
+                    if (Attachment.HasPrivateAttachmentPoint)
+                    {
+                        if (denyHUDs)
+                            continue;
+                        if (anyhud || requestedPoints.Contains((int)Attachment.AttachmentPoint))
+                            AttachmentsList.Add(new LSL_Key(Attachment.UUID.ToString()));
+                    }
+                    else if (requestedPoints.Contains((int)Attachment.AttachmentPoint))
+                        AttachmentsList.Add(new LSL_Key(Attachment.UUID.ToString()));
+                }
+            }
+            else
+            {
+                foreach (SceneObjectGroup Attachment in Attachments)
+                {
+                    if (denyHUDs && Attachment.HasPrivateAttachmentPoint)
+                        continue;
+                    AttachmentsList.Add(new LSL_Key(Attachment.UUID.ToString()));
+                }
+            }
+
+            return AttachmentsList;
+        }
+
         public virtual LSL_Integer llGetFreeMemory()
         {
             // Make scripts designed for Mono happy

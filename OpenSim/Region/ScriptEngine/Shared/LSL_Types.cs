@@ -1051,6 +1051,44 @@ namespace OpenSim.Region.ScriptEngine.Shared
                     o is not null ? o.GetType().Name : "null"));
             }
 
+            public bool TryGetIntegerItem(int itemIndex, out int value)
+            {
+                object o = Data[itemIndex];
+                if (o is LSL_Types.LSLInteger lio)
+                {
+                    value = lio.value;
+                    return true;
+                }
+                if (o is int io)
+                {
+                    value = io;
+                    return true;
+                }
+                if (o is LSL_Types.LSLFloat lfo)
+                {
+                    value = (int)lfo.value;
+                    return true;
+                }
+                if (o is float fo)
+                {
+                    value = (int)fo;
+                    return true;
+                }
+                if (o is double duo)
+                {
+                    value = (int)duo;
+                    return true;
+                }
+                if (o is LSL_Types.LSLString lso)
+                {
+                    value = Convert.ToInt32(lso.m_string);
+                    return true;
+                }
+
+                value = 0;
+                return false;
+            }
+
             public LSL_Types.Vector3 GetVector3Item(int itemIndex)
             {
                 object o = Data[itemIndex];

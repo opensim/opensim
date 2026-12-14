@@ -507,6 +507,12 @@ namespace OpenSim.Region.ScriptEngine.Shared.ScriptBase
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public LSL_List llGetAttachedListFiltered(LSL_Key AvatarID, LSL_List options)
+        {
+            return m_LSL_Functions.llGetAttachedListFiltered(AvatarID, options);
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public LSL_List llGetBoundingBox(string obj)
         {
             return m_LSL_Functions.llGetBoundingBox(obj);
