@@ -1,4 +1,4 @@
-3c5411df-387f-39c3-345f-4e1b7c7e7c45
+177808ed-449b-dcb0-55c1-6720638fee3a
 <llsd><map><key>llsd-lsl-syntax-version</key><integer>2</integer>
 <key>controls</key>
 <map>
@@ -426,6 +426,10 @@
   <key>type</key><string>integer</string>
   <key>value</key><string>1</string>
  </map>
+ <key>ATTACH_ANY_HUD</key><map>
+  <key>type</key><string>integer</string>
+  <key>value</key><string>-1</string>
+ </map>
  <key>ATTACH_AVATAR_CENTER</key><map>
   <key>type</key><string>integer</string>
   <key>value</key><string>40</string>
@@ -654,6 +658,18 @@
   <key>type</key><string>integer</string>
   <key>value</key><string>44</string>
  </map>
+ <key>BEACON_FOCUS_MAP</key><map>
+  <key>type</key><string>integer</string>
+  <key>value</key><string>0x2</string>
+ </map>
+ <key>BEACON_MAP</key><map>
+  <key>type</key><string>integer</string>
+  <key>value</key><string>0x1</string>
+ </map>
+ <key>BEACON_SHOW_MAP</key><map>
+  <key>type</key><string>integer</string>
+  <key>value</key><string>0x1</string>
+ </map>
  <key>CAMERA_ACTIVE</key><map>
   <key>type</key><string>integer</string>
   <key>value</key><string>12</string>
@@ -819,6 +835,10 @@
  <key>CLICK_ACTION_DISABLED</key><map>
   <key>type</key><string>integer</string>
   <key>value</key><string>8</string>
+ </map>
+ <key>CLICK_ACTION_IGNORE</key><map>
+  <key>type</key><string>integer</string>
+  <key>value</key><string>9</string>
  </map>
  <key>CLICK_ACTION_NONE</key><map>
   <key>type</key><string>integer</string>
@@ -1027,6 +1047,18 @@
  <key>FALSE</key><map>
   <key>type</key><string>integer</string>
   <key>value</key><string>0</string>
+ </map>
+ <key>FILTER_FLAG_HUDS</key><map>
+  <key>type</key><string>integer</string>
+  <key>value</key><string>0x1</string>
+ </map>
+ <key>FILTER_FLAGS</key><map>
+  <key>type</key><string>integer</string>
+  <key>value</key><string>2</string>
+ </map>
+ <key>FILTER_INCLUDE</key><map>
+  <key>type</key><string>integer</string>
+  <key>value</key><string>1</string>
  </map>
  <key>FRICTION</key><map>
   <key>type</key><string>integer</string>
@@ -1544,6 +1576,14 @@
   <key>type</key><string>integer</string>
   <key>value</key><string>8</string>
  </map>
+ <key>OBJECT_DAMAGE</key><map>
+  <key>type</key><string>integer</string>
+  <key>value</key><string>51</string>
+ </map>
+ <key>OBJECT_DAMAGE_TYPE</key><map>
+  <key>type</key><string>integer</string>
+  <key>value</key><string>51</string>
+ </map>
  <key>OBJECT_DESC</key><map>
   <key>type</key><string>integer</string>
   <key>value</key><string>2</string>
@@ -1556,6 +1596,10 @@
   <key>type</key><string>integer</string>
   <key>value</key><string>33</string>
  </map>
+ <key>OBJECT_HEALTH</key><map>
+  <key>type</key><string>integer</string>
+  <key>value</key><string>50</string>
+ </map>
  <key>OBJECT_HOVER_HEIGHT</key><map>
   <key>type</key><string>integer</string>
   <key>value</key><string>25</string>
@@ -1567,6 +1611,10 @@
  <key>OBJECT_LINK_NUMBER</key><map>
   <key>type</key><string>integer</string>
   <key>value</key><string>46</string>
+ </map>
+ <key>OBJECT_LOCKED</key><map>
+  <key>type</key><string>integer</string>
+  <key>value</key><string>55</string>
  </map>
  <key>OBJECT_MASS</key><map>
   <key>type</key><string>integer</string>
@@ -1591,6 +1639,14 @@
  <key>OBJECT_PATHFINDING_TYPE</key><map>
   <key>type</key><string>integer</string>
   <key>value</key><string>20</string>
+ </map>
+ <key>OBJECT_PERMS</key><map>
+  <key>type</key><string>integer</string>
+  <key>value</key><string>53</string>
+ </map>
+ <key>OBJECT_PERMS_COMBINED</key><map>
+  <key>type</key><string>integer</string>
+  <key>value</key><string>54</string>
  </map>
  <key>OBJECT_PHANTOM</key><map>
   <key>type</key><string>integer</string>
@@ -1704,6 +1760,10 @@
   <key>type</key><string>integer</string>
   <key>value</key><string>5</string>
  </map>
+ <key>OBJECT_VOLUME_DETECT</key><map>
+  <key>type</key><string>integer</string>
+  <key>value</key><string>56</string>
+ </map>
  <key>OPT_AVATAR</key><map>
   <key>type</key><string>integer</string>
   <key>value</key><string>1</string>
@@ -1746,7 +1806,7 @@
  </map>
  <key>OS_APIVERSION</key><map>
   <key>type</key><string>integer</string>
-  <key>value</key><string>23</string>
+  <key>value</key><string>24</string>
  </map>
  <key>OS_ATTACH_MSG_ALL</key><map>
   <key>type</key><string>integer</string>
@@ -4430,6 +4490,14 @@
    <map><key>id</key><map><key>type</key><string>key</string></map></map>
   </array>
  </map>
+ <key>llGetAttachedListFiltered</key>
+ <map>
+  <key>return</key><string>list</string>
+  <key>arguments</key><array>
+   <map><key>AvatarID</key><map><key>type</key><string>key</string></map></map>
+   <map><key>options</key><map><key>type</key><string>list</string></map></map>
+  </array>
+ </map>
  <key>llGetBoundingBox</key>
  <map>
   <key>return</key><string>list</string>
@@ -4986,6 +5054,13 @@
   <key>return</key><string>float</string>
   <key>arguments</key><undef/>
  </map>
+ <key>llGetRenderMaterial</key>
+ <map>
+  <key>return</key><string>string</string>
+  <key>arguments</key><array>
+   <map><key>face</key><map><key>type</key><string>integer</string></map></map>
+  </array>
+ </map>
  <key>llGetRootPosition</key>
  <map>
   <key>return</key><string>vector</string>
@@ -5283,6 +5358,14 @@
    <map><key>agent_id</key><map><key>type</key><string>key</string></map></map>
   </array>
  </map>
+ <key>llIsLinkGLTFMaterial</key>
+ <map>
+  <key>return</key><string>integer</string>
+  <key>arguments</key><array>
+   <map><key>linknum</key><map><key>type</key><string>integer</string></map></map>
+   <map><key>face</key><map><key>type</key><string>integer</string></map></map>
+  </array>
+ </map>
  <key>llJson2List</key>
  <map>
   <key>return</key><string>list</string>
@@ -5349,7 +5432,6 @@
    <map><key>linknumber</key><map><key>type</key><string>integer</string></map></map>
    <map><key>sound</key><map><key>type</key><string>string</string></map></map>
    <map><key>volume</key><map><key>type</key><string>float</string></map></map>
-   <map><key>flags</key><map><key>type</key><string>integer</string></map></map>
   </array>
  </map>
  <key>llLinkPlaySound</key>
@@ -5358,6 +5440,7 @@
    <map><key>linknumber</key><map><key>type</key><string>integer</string></map></map>
    <map><key>sound</key><map><key>type</key><string>string</string></map></map>
    <map><key>volume</key><map><key>type</key><string>float</string></map></map>
+   <map><key>flags</key><map><key>type</key><string>integer</string></map></map>
   </array>
  </map>
  <key>llLinksetDataAvailable</key>
@@ -5786,6 +5869,14 @@
   <key>arguments</key><array>
    <map><key>action</key><map><key>type</key><string>integer</string></map></map>
    <map><key>avatar</key><map><key>type</key><string>string</string></map></map>
+  </array>
+ </map>
+ <key>llMapBeacon</key>
+ <map>
+  <key>arguments</key><array>
+   <map><key>simname</key><map><key>type</key><string>string</string></map></map>
+   <map><key>pos</key><map><key>type</key><string>vector</string></map></map>
+   <map><key>loptions</key><map><key>type</key><string>list</string></map></map>
   </array>
  </map>
  <key>llMapDestination</key>
@@ -6355,6 +6446,13 @@
    <map><key>rate</key><map><key>type</key><string>float</string></map></map>
   </array>
  </map>
+ <key>llSetAgentRot</key>
+ <map>
+  <key>arguments</key><array>
+   <map><key>rot</key><map><key>type</key><string>rotation</string></map></map>
+   <map><key>flags</key><map><key>type</key><string>integer</string></map></map>
+  </array>
+ </map>
  <key>llSetAlpha</key>
  <map>
   <key>arguments</key><array>
@@ -6631,6 +6729,13 @@
  <map>
   <key>arguments</key><array>
    <map><key>pin</key><map><key>type</key><string>integer</string></map></map>
+  </array>
+ </map>
+ <key>llSetRenderMaterial</key>
+ <map>
+  <key>arguments</key><array>
+   <map><key>material</key><map><key>type</key><string>string</string></map></map>
+   <map><key>face</key><map><key>type</key><string>integer</string></map></map>
   </array>
  </map>
  <key>llSetRot</key>
@@ -7090,6 +7195,13 @@
    <map><key>offset</key><map><key>type</key><string>vector</string></map></map>
   </array>
  </map>
+ <key>llWorldPosToHUD</key>
+ <map>
+  <key>return</key><string>vector</string>
+  <key>arguments</key><array>
+   <map><key>WorldPosition</key><map><key>type</key><string>vector</string></map></map>
+  </array>
+ </map>
  <key>llXorBase64</key>
  <map>
   <key>return</key><string>string</string>
@@ -7218,10 +7330,29 @@
  <map>
   <key>return</key><string>integer</string>
   <key>arguments</key><array>
-   <map><key>va</key><map><key>type</key><string>vector</string></map></map>
-   <map><key>vb</key><map><key>type</key><string>vector</string></map></map>
+   <map><key>ra</key><map><key>type</key><string>rotation</string></map></map>
+   <map><key>rb</key><map><key>type</key><string>rotation</string></map></map>
   </array>
-  <key>tooltip</key><string>Returns an integer whether two vectors are within floating point precision equal.</string>
+  <key>tooltip</key><string>Returns an integer whether two rotations are within floating point precision equal.</string>
+ </map>
+ <key>osApproxEquals</key>
+ <map>
+  <key>return</key><string>integer</string>
+  <key>arguments</key><array>
+   <map><key>a</key><map><key>type</key><string>float</string></map></map>
+   <map><key>b</key><map><key>type</key><string>float</string></map></map>
+   <map><key>margin</key><map><key>type</key><string>float</string></map></map>
+  </array>
+  <key>tooltip</key><string>Returns an integer whether two float values are within a given margin equal.</string>
+ </map>
+ <key>osApproxEquals</key>
+ <map>
+  <key>return</key><string>integer</string>
+  <key>arguments</key><array>
+   <map><key>a</key><map><key>type</key><string>float</string></map></map>
+   <map><key>b</key><map><key>type</key><string>float</string></map></map>
+  </array>
+  <key>tooltip</key><string>Returns an integer whether two float values are within floating point precision equal.</string>
  </map>
  <key>osApproxEquals</key>
  <map>
@@ -7237,29 +7368,10 @@
  <map>
   <key>return</key><string>integer</string>
   <key>arguments</key><array>
-   <map><key>ra</key><map><key>type</key><string>rotation</string></map></map>
-   <map><key>rb</key><map><key>type</key><string>rotation</string></map></map>
+   <map><key>va</key><map><key>type</key><string>vector</string></map></map>
+   <map><key>vb</key><map><key>type</key><string>vector</string></map></map>
   </array>
-  <key>tooltip</key><string>Returns an integer whether two rotations are within floating point precision equal.</string>
- </map>
- <key>osApproxEquals</key>
- <map>
-  <key>return</key><string>integer</string>
-  <key>arguments</key><array>
-   <map><key>a</key><map><key>type</key><string>float</string></map></map>
-   <map><key>b</key><map><key>type</key><string>float</string></map></map>
-  </array>
-  <key>tooltip</key><string>Returns an integer whether two float values are within floating point precision equal.</string>
- </map>
- <key>osApproxEquals</key>
- <map>
-  <key>return</key><string>integer</string>
-  <key>arguments</key><array>
-   <map><key>a</key><map><key>type</key><string>float</string></map></map>
-   <map><key>b</key><map><key>type</key><string>float</string></map></map>
-   <map><key>margin</key><map><key>type</key><string>float</string></map></map>
-  </array>
-  <key>tooltip</key><string>Returns an integer whether two float values are within a given margin equal.</string>
+  <key>tooltip</key><string>Returns an integer whether two vectors are within floating point precision equal.</string>
  </map>
  <key>osApproxEquals</key>
  <map>
@@ -7602,16 +7714,16 @@
  <map>
   <key>arguments</key><array>
    <map><key>avatar</key><map><key>type</key><string>string</string></map></map>
+   <map><key>target</key><map><key>type</key><string>string</string></map></map>
   </array>
-  <key>tooltip</key><string>Forces a given avatar to sit bypassing permissions.</string>
+  <key>tooltip</key><string>Forces a given avatar to sit on a given target (object UUID) bypassing permissions.</string>
  </map>
  <key>osForceOtherSit</key>
  <map>
   <key>arguments</key><array>
    <map><key>avatar</key><map><key>type</key><string>string</string></map></map>
-   <map><key>target</key><map><key>type</key><string>string</string></map></map>
   </array>
-  <key>tooltip</key><string>Forces a given avatar to sit on a given target (object UUID) bypassing permissions.</string>
+  <key>tooltip</key><string>Forces a given avatar to sit bypassing permissions.</string>
  </map>
  <key>osFormatString</key>
  <map>
@@ -7982,8 +8094,9 @@
   <key>return</key><string>list</string>
   <key>arguments</key><array>
    <map><key>id</key><map><key>type</key><string>key</string></map></map>
-   <map><key>param</key><map><key>type</key><string>list</string></map></map>
+   <map><key>details</key><map><key>type</key><string>list</string></map></map>
   </array>
+  <key>tooltip</key><string>Returns a list with the requested parcel details.</string>
  </map>
  <key>osGetParcelDwell</key>
  <map>
@@ -8020,16 +8133,16 @@
  <key>osGetPrimCount</key>
  <map>
   <key>return</key><string>integer</string>
-  <key>arguments</key><array>
-   <map><key>object_id</key><map><key>type</key><string>key</string></map></map>
-  </array>
-  <key>tooltip</key><string>Returns the number of links in a given object (key).</string>
+  <key>arguments</key><undef/>
+  <key>tooltip</key><string>Returns the number of links in the object containing the script.</string>
  </map>
  <key>osGetPrimCount</key>
  <map>
   <key>return</key><string>integer</string>
-  <key>arguments</key><undef/>
-  <key>tooltip</key><string>Returns the number of links in the object containing the script.</string>
+  <key>arguments</key><array>
+   <map><key>object_id</key><map><key>type</key><string>key</string></map></map>
+  </array>
+  <key>tooltip</key><string>Returns the number of links in a given object (key).</string>
  </map>
  <key>osGetPrimitiveParams</key>
  <map>
@@ -8243,6 +8356,51 @@
    <map><key>rules</key><map><key>type</key><string>list</string></map></map>
   </array>
   <key>tooltip</key><string>Sets the particle system rules of a given link.</string>
+ </map>
+ <key>osListAsFloat</key>
+ <map>
+  <key>return</key><string>float</string>
+  <key>arguments</key><array>
+   <map><key>src</key><map><key>type</key><string>list</string></map></map>
+   <map><key>index</key><map><key>type</key><string>integer</string></map></map>
+  </array>
+  <key>tooltip</key><string>Returns a float that is at index(>=0) in src or 0 if that is not a float</string>
+ </map>
+ <key>osListAsInteger</key>
+ <map>
+  <key>return</key><string>integer</string>
+  <key>arguments</key><array>
+   <map><key>src</key><map><key>type</key><string>list</string></map></map>
+   <map><key>index</key><map><key>type</key><string>integer</string></map></map>
+  </array>
+  <key>tooltip</key><string>Returns a integer that is at index(>=0) in src or 0 if that is not a integer</string>
+ </map>
+ <key>osListAsRotation</key>
+ <map>
+  <key>return</key><string>rotation</string>
+  <key>arguments</key><array>
+   <map><key>src</key><map><key>type</key><string>list</string></map></map>
+   <map><key>index</key><map><key>type</key><string>integer</string></map></map>
+  </array>
+  <key>tooltip</key><string>Returns a rotation that is at index(>=0) in src or zero rotation if that is not a vector</string>
+ </map>
+ <key>osListAsString</key>
+ <map>
+  <key>return</key><string>string</string>
+  <key>arguments</key><array>
+   <map><key>src</key><map><key>type</key><string>list</string></map></map>
+   <map><key>index</key><map><key>type</key><string>integer</string></map></map>
+  </array>
+  <key>tooltip</key><string>Returns a string that is at index(>=0) in src or empty string if that is not a string</string>
+ </map>
+ <key>osListAsVector</key>
+ <map>
+  <key>return</key><string>vector</string>
+  <key>arguments</key><array>
+   <map><key>src</key><map><key>type</key><string>list</string></map></map>
+   <map><key>index</key><map><key>type</key><string>integer</string></map></map>
+  </array>
+  <key>tooltip</key><string>Returns a vector that is at index(>=0) in src or Zero vector if that is not a vector</string>
  </map>
  <key>osListenRegex</key>
  <map>
@@ -8519,9 +8677,8 @@
   <key>arguments</key><array>
    <map><key>npc</key><map><key>type</key><string>key</string></map></map>
    <map><key>notecard</key><map><key>type</key><string>string</string></map></map>
-   <map><key>includeHuds</key><map><key>type</key><string>integer</string></map></map>
   </array>
-  <key>tooltip</key><string>Creates a new notecard with a given name from a given NPC (key) with the option to include HUDs.</string>
+  <key>tooltip</key><string>Creates a new notecard with a given name from a given NPC (key).</string>
  </map>
  <key>osNpcSaveAppearance</key>
  <map>
@@ -8529,8 +8686,9 @@
   <key>arguments</key><array>
    <map><key>npc</key><map><key>type</key><string>key</string></map></map>
    <map><key>notecard</key><map><key>type</key><string>string</string></map></map>
+   <map><key>includeHuds</key><map><key>type</key><string>integer</string></map></map>
   </array>
-  <key>tooltip</key><string>Creates a new notecard with a given name from a given NPC (key).</string>
+  <key>tooltip</key><string>Creates a new notecard with a given name from a given NPC (key) with the option to include HUDs.</string>
  </map>
  <key>osNpcSay</key>
  <map>
@@ -8738,17 +8896,25 @@
  <key>osRegionNotice</key>
  <map>
   <key>arguments</key><array>
+   <map><key>msg</key><map><key>type</key><string>string</string></map></map>
+  </array>
+  <key>tooltip</key><string>Send a notice message to all avatars in the region.</string>
+ </map>
+ <key>osRegionNotice</key>
+ <map>
+  <key>arguments</key><array>
    <map><key>agentID</key><map><key>type</key><string>key</string></map></map>
    <map><key>msg</key><map><key>type</key><string>string</string></map></map>
   </array>
   <key>tooltip</key><string>Send a notice message to a given avatar in the region.</string>
  </map>
- <key>osRegionNotice</key>
+ <key>osRegionRestart</key>
  <map>
+  <key>return</key><string>integer</string>
   <key>arguments</key><array>
-   <map><key>msg</key><map><key>type</key><string>string</string></map></map>
+   <map><key>seconds</key><map><key>type</key><string>float</string></map></map>
   </array>
-  <key>tooltip</key><string>Send a notice message to all avatars in the region.</string>
+  <key>tooltip</key><string>Schedule a region restart seconds in the future.</string>
  </map>
  <key>osRegionRestart</key>
  <map>
@@ -8758,14 +8924,6 @@
    <map><key>msg</key><map><key>type</key><string>string</string></map></map>
   </array>
   <key>tooltip</key><string>Schedule a region restart with broadcast message seconds in the future.</string>
- </map>
- <key>osRegionRestart</key>
- <map>
-  <key>return</key><string>integer</string>
-  <key>arguments</key><array>
-   <map><key>seconds</key><map><key>type</key><string>float</string></map></map>
-  </array>
-  <key>tooltip</key><string>Schedule a region restart seconds in the future.</string>
  </map>
  <key>osRemoveLinkInventory</key>
  <map>
@@ -9065,6 +9223,7 @@
   <key>arguments</key><array>
    <map><key>drawList</key><map><key>type</key><string>string</string></map></map>
    <map><key>color</key><map><key>type</key><string>vector</string></map></map>
+   <map><key>alpha</key><map><key>type</key><string>float</string></map></map>
   </array>
   <key>tooltip</key><string>This sets the drawing color to either a named .NET color, a 32-bit color value (formatted as eight hexadecimal digits in the format aarrggbb, representing the eight-bit alpha, red, green and blue channels) or a LSL vector color and alpha float value.</string>
  </map>
@@ -9074,7 +9233,6 @@
   <key>arguments</key><array>
    <map><key>drawList</key><map><key>type</key><string>string</string></map></map>
    <map><key>color</key><map><key>type</key><string>vector</string></map></map>
-   <map><key>alpha</key><map><key>type</key><string>float</string></map></map>
   </array>
   <key>tooltip</key><string>This sets the drawing color to either a named .NET color, a 32-bit color value (formatted as eight hexadecimal digits in the format aarrggbb, representing the eight-bit alpha, red, green and blue channels) or a LSL vector color and alpha float value.</string>
  </map>
@@ -9114,6 +9272,17 @@
  <key>osSetProjectionParams</key>
  <map>
   <key>arguments</key><array>
+   <map><key>projection</key><map><key>type</key><string>integer</string></map></map>
+   <map><key>texture</key><map><key>type</key><string>key</string></map></map>
+   <map><key>fov</key><map><key>type</key><string>float</string></map></map>
+   <map><key>focus</key><map><key>type</key><string>float</string></map></map>
+   <map><key>amb</key><map><key>type</key><string>float</string></map></map>
+  </array>
+  <key>tooltip</key><string>Sets the light projection parameters of the object containing the script.</string>
+ </map>
+ <key>osSetProjectionParams</key>
+ <map>
+  <key>arguments</key><array>
    <map><key>prim</key><map><key>type</key><string>key</string></map></map>
    <map><key>projection</key><map><key>type</key><string>integer</string></map></map>
    <map><key>texture</key><map><key>type</key><string>key</string></map></map>
@@ -9134,17 +9303,6 @@
    <map><key>amb</key><map><key>type</key><string>float</string></map></map>
   </array>
   <key>tooltip</key><string>Sets the light projection parameters of a given link.</string>
- </map>
- <key>osSetProjectionParams</key>
- <map>
-  <key>arguments</key><array>
-   <map><key>projection</key><map><key>type</key><string>integer</string></map></map>
-   <map><key>texture</key><map><key>type</key><string>key</string></map></map>
-   <map><key>fov</key><map><key>type</key><string>float</string></map></map>
-   <map><key>focus</key><map><key>type</key><string>float</string></map></map>
-   <map><key>amb</key><map><key>type</key><string>float</string></map></map>
-  </array>
-  <key>tooltip</key><string>Sets the light projection parameters of the object containing the script.</string>
  </map>
  <key>osSetRegionSunSettings</key>
  <map>
@@ -9227,6 +9385,14 @@
   </array>
   <key>tooltip</key><string>Sets the texture low and high values for a given region corner.</string>
  </map>
+ <key>osSetTerrainTextures</key>
+ <map>
+  <key>arguments</key><array>
+   <map><key>textures</key><map><key>type</key><string>list</string></map></map>
+   <map><key>types</key><map><key>type</key><string>integer</string></map></map>
+  </array>
+  <key>tooltip</key><string>Sets terrain textures for legacy viewers it types == 0 or 2, textures for new viewers it types == 1 or 2 or PBR materials if types == 1</string>
+ </map>
  <key>osSetWindParam</key>
  <map>
   <key>arguments</key><array>
@@ -9246,16 +9412,6 @@
  </map>
  <key>osSlerp</key>
  <map>
-  <key>return</key><string>vector</string>
-  <key>arguments</key><array>
-   <map><key>a</key><map><key>type</key><string>vector</string></map></map>
-   <map><key>b</key><map><key>type</key><string>vector</string></map></map>
-   <map><key>amount</key><map><key>type</key><string>float</string></map></map>
-  </array>
-  <key>tooltip</key><string>Returns a spherical interpolation of two vectors shifted by amount.</string>
- </map>
- <key>osSlerp</key>
- <map>
   <key>return</key><string>rotation</string>
   <key>arguments</key><array>
    <map><key>a</key><map><key>type</key><string>rotation</string></map></map>
@@ -9263,6 +9419,16 @@
    <map><key>amount</key><map><key>type</key><string>float</string></map></map>
   </array>
   <key>tooltip</key><string>Returns a spherical interpolation of two rotations shifted by amount.</string>
+ </map>
+ <key>osSlerp</key>
+ <map>
+  <key>return</key><string>vector</string>
+  <key>arguments</key><array>
+   <map><key>a</key><map><key>type</key><string>vector</string></map></map>
+   <map><key>b</key><map><key>type</key><string>vector</string></map></map>
+   <map><key>amount</key><map><key>type</key><string>float</string></map></map>
+  </array>
+  <key>tooltip</key><string>Returns a spherical interpolation of two vectors shifted by amount.</string>
  </map>
  <key>osStopSound</key>
  <map>
@@ -9287,11 +9453,9 @@
   <key>arguments</key><array>
    <map><key>src</key><map><key>type</key><string>string</string></map></map>
    <map><key>value</key><map><key>type</key><string>string</string></map></map>
-   <map><key>start</key><map><key>type</key><string>integer</string></map></map>
-   <map><key>count</key><map><key>type</key><string>integer</string></map></map>
    <map><key>ignorecase</key><map><key>type</key><string>integer</string></map></map>
   </array>
-  <key>tooltip</key><string>Returns the index of a substring of given string starting from an index and match count.</string>
+  <key>tooltip</key><string>Returns the index of a substring of a given string.</string>
  </map>
  <key>osStringIndexOf</key>
  <map>
@@ -9299,9 +9463,11 @@
   <key>arguments</key><array>
    <map><key>src</key><map><key>type</key><string>string</string></map></map>
    <map><key>value</key><map><key>type</key><string>string</string></map></map>
+   <map><key>start</key><map><key>type</key><string>integer</string></map></map>
+   <map><key>count</key><map><key>type</key><string>integer</string></map></map>
    <map><key>ignorecase</key><map><key>type</key><string>integer</string></map></map>
   </array>
-  <key>tooltip</key><string>Returns the index of a substring of a given string.</string>
+  <key>tooltip</key><string>Returns the index of a substring of given string starting from an index and match count.</string>
  </map>
  <key>osStringLastIndexOf</key>
  <map>
@@ -9394,16 +9560,6 @@
  <map>
   <key>arguments</key><array>
    <map><key>agent</key><map><key>type</key><string>string</string></map></map>
-   <map><key>regionName</key><map><key>type</key><string>string</string></map></map>
-   <map><key>position</key><map><key>type</key><string>vector</string></map></map>
-   <map><key>lookat</key><map><key>type</key><string>vector</string></map></map>
-  </array>
-  <key>tooltip</key><string>Teleport a given avatar (key) to a given region by name and local position and rotatation as look at vector.</string>
- </map>
- <key>osTeleportAgent</key>
- <map>
-  <key>arguments</key><array>
-   <map><key>agent</key><map><key>type</key><string>string</string></map></map>
    <map><key>regionX</key><map><key>type</key><string>integer</string></map></map>
    <map><key>regionY</key><map><key>type</key><string>integer</string></map></map>
    <map><key>position</key><map><key>type</key><string>vector</string></map></map>
@@ -9420,6 +9576,16 @@
   </array>
   <key>tooltip</key><string>Teleport a given avatar (key) to a given position and rotation as look at vector.</string>
  </map>
+ <key>osTeleportAgent</key>
+ <map>
+  <key>arguments</key><array>
+   <map><key>agent</key><map><key>type</key><string>string</string></map></map>
+   <map><key>regionName</key><map><key>type</key><string>string</string></map></map>
+   <map><key>position</key><map><key>type</key><string>vector</string></map></map>
+   <map><key>lookat</key><map><key>type</key><string>vector</string></map></map>
+  </array>
+  <key>tooltip</key><string>Teleport a given avatar (key) to a given region by name and local position and rotatation as look at vector.</string>
+ </map>
  <key>osTeleportObject</key>
  <map>
   <key>return</key><string>integer</string>
@@ -9434,10 +9600,11 @@
  <key>osTeleportOwner</key>
  <map>
   <key>arguments</key><array>
+   <map><key>regionName</key><map><key>type</key><string>string</string></map></map>
    <map><key>position</key><map><key>type</key><string>vector</string></map></map>
    <map><key>lookat</key><map><key>type</key><string>vector</string></map></map>
   </array>
-  <key>tooltip</key><string>Teleport the object owner to a given position and rotation as look at vector.</string>
+  <key>tooltip</key><string>Teleport the object owner to a given region by name and local position and rotation as look at vector.</string>
  </map>
  <key>osTeleportOwner</key>
  <map>
@@ -9452,11 +9619,10 @@
  <key>osTeleportOwner</key>
  <map>
   <key>arguments</key><array>
-   <map><key>regionName</key><map><key>type</key><string>string</string></map></map>
    <map><key>position</key><map><key>type</key><string>vector</string></map></map>
    <map><key>lookat</key><map><key>type</key><string>vector</string></map></map>
   </array>
-  <key>tooltip</key><string>Teleport the object owner to a given region by name and local position and rotation as look at vector.</string>
+  <key>tooltip</key><string>Teleport the object owner to a given position and rotation as look at vector.</string>
  </map>
  <key>osTemperature2sRGB</key>
  <map>

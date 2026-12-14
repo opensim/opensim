@@ -7568,7 +7568,7 @@ namespace OpenSim.Region.ScriptEngine.Shared.Api
 
             LSL_List AttachmentsList = new();
 
-            if (requestedPoints.Count > 0)
+            if (anyhud || requestedPoints.Count > 0)
             {
                 foreach (SceneObjectGroup Attachment in Attachments)
                 {
