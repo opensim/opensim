@@ -83,9 +83,9 @@ namespace OpenSim.Server.Handlers.Grid
         {
             IConfig gridCfg = configSource.Configs["GridInfoService"];
 
-            stats_available = !gridCfg.GetBoolean("DisableStatsEndpoint", false);
             _lastrun = 0;
 
+            stats_available = gridCfg != null && !gridCfg.GetBoolean("DisableStatsEndpoint", false);
             if (stats_available)
             {
                 stats_available = false;
