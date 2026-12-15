@@ -239,6 +239,13 @@ namespace OpenSim.Framework
             set { m_DenyMinors = value; }
         }
 
+        private bool m_DenyBots = false;
+        public bool DenyBots
+        {
+            get { return m_DenyBots; }
+            set { m_DenyBots = value; }
+        }
+
         private bool m_AllowEnviromentOverride = false; //keep the mispell so not to go change the dbs
         public bool AllowEnvironmentOverride
         {
