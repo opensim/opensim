@@ -6936,6 +6936,11 @@ namespace OpenSim.Region.ScriptEngine.Shared.Api
                  {
                      flags |= ScriptBaseClass.AGENT_MALE;
                  }
+
+                 if (((agent.UserFlags & Constants.UserFlagAutomated) != 0) || agent.IsNPC)
+                 {
+                     flags |= ScriptBaseClass.AGENT_AUTOMATED;
+                 }
              }
              catch
              {

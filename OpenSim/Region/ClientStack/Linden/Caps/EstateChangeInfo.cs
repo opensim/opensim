@@ -186,9 +186,13 @@ namespace OpenSim.Region.ClientStack.Linden
                 if (r.TryGetValue("override_environment", out tmp))
                     allowEnvironmentOverride = tmp.AsBoolean();
 
+                bool denyBots = m_scene.RegionInfo.EstateSettings.DenyBots;
+                if (r.TryGetValue("block_bots", out tmp))
+                    denyBots = tmp.AsBoolean();
+
                 ok = m_EstateModule.handleEstateChangeInfoCap(estateName, invoice,
                         externallyVisible, allowDirectTeleport, denyAnonymous, denyAgeUnverified,
-                        alloVoiceChat, overridePublicAccess, allowEnvironmentOverride);
+                        alloVoiceChat, overridePublicAccess, allowEnvironmentOverride, denyBots);
             }
             catch
             {

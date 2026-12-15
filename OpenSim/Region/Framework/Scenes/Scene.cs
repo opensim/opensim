@@ -4441,6 +4441,14 @@ namespace OpenSim.Region.Framework.Scenes
 
                 // check estate ban
                 int flags = GetUserFlags(agent.AgentID);
+                if (RegionInfo.EstateSettings.DeniesBot(agent.AgentID, flags))
+                {
+                    m_log.InfoFormat("[CONNECTION BEGIN]: Denied access to: {0} ({1} {2}) at {3} because the avatar is automated",
+                            agent.AgentID, agent.firstname, agent.lastname, RegionInfo.RegionName);
+                    reason = string.Format("Denied access to region {0}: This region doesn't allow automated avatars.",
+                            RegionInfo.RegionName);
+                    return false;
+                }
                 if (RegionInfo.EstateSettings.IsBanned(agent.AgentID, flags))
                 {
                     m_log.WarnFormat("[CONNECTION BEGIN]: Denied access to: {0} ({1} {2}) at {3} because the user is on the banlist",
