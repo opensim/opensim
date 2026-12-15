@@ -89,6 +89,10 @@ namespace OpenSim.Framework
         public static readonly string servicesAgentIDString = "6571e388-6218-4574-87db-f9379718315e";
         public static readonly UUID servicesGodAgentID = new UUID(servicesAgentIDString);
 
+        // One of the bits of a user account's UserFlags.
+        // Marks an avatar as program-controlled. SL calls them "scripted agents".
+        public const int UserFlagAutomated = 0x1000;
+
         public enum EstateAccessCodex : uint
         {
             AllowedAccess = 1,

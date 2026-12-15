@@ -142,6 +142,12 @@ namespace OpenSim.Services.UserAccountService
                             HandleSetUserLevel);
 
                     MainConsole.Instance.Commands.AddCommand("Users", false,
+                            "set user automated",
+                            "set user automated [<first> [<last> [true|false]]]",
+                            "Set whether a program controls the avatar, for example an AI.",
+                            HandleSetUserAutomated);
+
+                    MainConsole.Instance.Commands.AddCommand("Users", false,
                             "show account",
                             "show account <first> <last>",
                             "Show account details for the given user", HandleShowAccount);
@@ -577,6 +583,48 @@ namespace OpenSim.Services.UserAccountService
                 MainConsole.Instance.Output("Unable to set user level for account {0} {1}.", firstName, lastName);
             else
                 MainConsole.Instance.Output("User level set for user {0} {1} to {2}", firstName, lastName, level);
+        }
+
+        protected void HandleSetUserAutomated(string module, string[] cmdparams)
+        {
+            string firstName;
+            string lastName;
+            string rawAutomated;
+
+            if (cmdparams.Length < 4)
+                firstName = MainConsole.Instance.Prompt("First name");
+            else firstName = cmdparams[3];
+
+            if (cmdparams.Length < 5)
+                lastName = MainConsole.Instance.Prompt("Last name");
+            else lastName = cmdparams[4];
+
+            UserAccount account = GetUserAccount(UUID.Zero, firstName, lastName);
+            if (account == null)
+            {
+                MainConsole.Instance.Output("No such user");
+                return;
+            }
+
+            if (cmdparams.Length < 6)
+                rawAutomated = MainConsole.Instance.Prompt("Automated (true/false)");
+            else rawAutomated = cmdparams[5];
+
+            if (!bool.TryParse(rawAutomated, out bool automated))
+            {
+                MainConsole.Instance.Output("Invalid value: use true or false");
+                return;
+            }
+
+            if (automated)
+                account.UserFlags |= Constants.UserFlagAutomated;
+            else
+                account.UserFlags &= ~Constants.UserFlagAutomated;
+
+            if (!StoreUserAccount(account))
+                MainConsole.Instance.Output("Unable to set automated for account {0} {1}.", firstName, lastName);
+            else
+                MainConsole.Instance.Output("Automated set for user {0} {1} to {2}", firstName, lastName, automated);
         }
 
         #endregion
