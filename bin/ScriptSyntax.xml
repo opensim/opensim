@@ -1,4 +1,4 @@
-177808ed-449b-dcb0-55c1-6720638fee3a
+db8c34a0-81e5-4eef-a993-429e5fa1dec5
 <llsd><map><key>llsd-lsl-syntax-version</key><integer>2</integer>
 <key>controls</key>
 <map>
@@ -340,6 +340,11 @@
   <key>type</key><string>integer</string>
   <key>value</key><string>0x2</string>
   <key>tooltip</key><string>The agent has attachments</string>
+ </map>
+ <key>AGENT_AUTOMATED</key><map>
+  <key>type</key><string>integer</string>
+  <key>value</key><string>0x4000</string>
+  <key>tooltip</key><string>The agent is controlled by a program, such as an AI, or is an NPC</string>
  </map>
  <key>AGENT_AUTOPILOT</key><map>
   <key>type</key><string>integer</string>

@@ -105,6 +105,7 @@ namespace OpenSim.Region.ScriptEngine.Shared.ScriptBase
         public const int AGENT_BUSY = 0x800;
         public const int AGENT_ALWAYS_RUN = 0x1000;
         public const int AGENT_AUTOPILOT = 0x2000;
+        public const int AGENT_AUTOMATED = 0x4000;
         public const int AGENT_MALE = 0x40000000;
 
         //Particle Systems
