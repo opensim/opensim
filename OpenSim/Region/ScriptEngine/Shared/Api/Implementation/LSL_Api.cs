@@ -7557,7 +7557,7 @@ namespace OpenSim.Region.ScriptEngine.Shared.Api
                         }
                         case ScriptBaseClass.FILTER_FLAGS:
                         {
-                            if (optionValue == ScriptBaseClass.FILTER_FLAG_HUDS)
+                            if ((optionValue & ScriptBaseClass.FILTER_FLAG_HUDS) != 0)
                                 denyHUDs = false;
                             break;
                         }
