@@ -605,6 +605,10 @@ namespace OpenSim.Services.HypergridService
                     info.Add("user_created", 0);
                     info.Add("user_title", string.Empty);
                 }
+
+                // The human user who is responsible for a bot. Sent even when ShowDetails=false.
+                if (!account.SponsorID.IsZero())
+                    info.Add("user_sponsor", account.SponsorID.ToString());
             }
 
             return info;
