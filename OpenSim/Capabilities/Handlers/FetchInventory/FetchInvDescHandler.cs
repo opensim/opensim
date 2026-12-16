@@ -379,12 +379,15 @@ namespace OpenSim.Capabilities.Handlers
                         if (BadFolder(freq, contents, bad_folders))
                             continue;
 
+                        // viewers may want full counts
+                        contents.Descendents = contents.Items.Count + contents.Folders.Count;
+
                         if(!freq.fetch_folders)
                             contents.Folders.Clear();
                         if(!freq.fetch_items)
                             contents.Items.Clear();
 
-                        contents.Descendents = contents.Items.Count + contents.Folders.Count;
+                        //contents.Descendents = contents.Items.Count + contents.Folders.Count;
  
                         // Next: link management
                         ProcessLinks(freq, contents);
