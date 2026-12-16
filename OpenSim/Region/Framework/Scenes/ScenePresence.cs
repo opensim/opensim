@@ -326,6 +326,7 @@ namespace OpenSim.Region.Framework.Scenes
         public int UserFlags
         {
             get { return m_userFlags; }
+            set { m_userFlags = value; }
         }
 
         // Flying
@@ -1146,13 +1147,14 @@ namespace OpenSim.Region.Framework.Scenes
 
             UserAccount account = m_scene.UserAccountService.GetUserAccount(m_scene.RegionInfo.ScopeID, m_uuid);
             if (account is not null)
-            { 
+            {
                 m_userFlags = account.UserFlags;
                 GodController = new GodController(world, this, account.UserLevel);
             }
             else
             {
-                m_userFlags = 0;
+                // A visitor from another grid: only the flags that their home grid sent
+                m_userFlags = m_scene.RequestModuleInterface<IVisitorInfo>()?.GetFlags(m_uuid) ?? 0;
                 GodController = new GodController(world, this, 0);
             }
 

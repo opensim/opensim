@@ -601,10 +601,16 @@ namespace OpenSim.Services.HypergridService
                 }
                 else
                 {
-                    info.Add("user_flags", 0);
+                    // The fact that an avatar is AI-controlled must be known, even when
+                    // ShowDetails=false
+                    info.Add("user_flags", account.UserFlags & Constants.UserFlagAutomated);
                     info.Add("user_created", 0);
                     info.Add("user_title", string.Empty);
                 }
+
+                // The human user who is responsible for a bot. Sent even when ShowDetails=false.
+                if (!account.SponsorID.IsZero())
+                    info.Add("user_sponsor", account.SponsorID.ToString());
             }
 
             return info;

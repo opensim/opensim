@@ -3113,9 +3113,19 @@ namespace OpenSim.Region.Framework.Scenes
             {
              */
                 UserAccount uac = UserAccountService.GetUserAccount(RegionInfo.ScopeID, user);
-                return uac is null ? 0 : uac.UserFlags;
+                if (uac is not null)
+                    return uac.UserFlags;
+
+                // A visitor from another grid: only the flags that their home grid sent
+                return RequestModuleInterface<IVisitorInfo>()?.GetFlags(user) ?? 0;
             //}
         }
+
+        /// <summary>
+        /// If an estate doesn't allow AI-controlled avatars, then this value specifies how long to
+        /// wait to find out if the visitor is a bot. If we exceed this then we let them in.
+        /// </summary>
+        private const int VisitorInfoWaitMS = 5000;
 
         #endregion
 
@@ -4439,13 +4449,22 @@ namespace OpenSim.Region.Framework.Scenes
                     return true;
                 }
 
+                if (RegionInfo.EstateSettings.DenyBots)
+                {
+                    // Check with the visitor's home grid to find if this is an AI-controlled avatar
+                    string homeURI = null;
+                    if (agent.ServiceURLs is not null && agent.ServiceURLs.TryGetValue("HomeURI", out object uri))
+                        homeURI = uri?.ToString();
+                    RequestModuleInterface<IVisitorInfo>()?.RequestInfo(agent.AgentID, homeURI, VisitorInfoWaitMS);
+                }
+
                 // check estate ban
                 int flags = GetUserFlags(agent.AgentID);
                 if (RegionInfo.EstateSettings.DeniesBot(agent.AgentID, flags))
                 {
-                    m_log.InfoFormat("[CONNECTION BEGIN]: Denied access to: {0} ({1} {2}) at {3} because the avatar is automated",
+                    m_log.InfoFormat("[CONNECTION BEGIN]: Denied access to: {0} ({1} {2}) at {3} because the avatar is AI-controlled",
                             agent.AgentID, agent.firstname, agent.lastname, RegionInfo.RegionName);
-                    reason = string.Format("Denied access to region {0}: This region doesn't allow automated avatars.",
+                    reason = string.Format("Denied access to region {0}: This region doesn't allow AI-controlled avatars.",
                             RegionInfo.RegionName);
                     return false;
                 }
@@ -6053,13 +6072,18 @@ Environment.Exit(1);
                 return false;
             }
 
+            // Start to ask a visitor's home grid for the visitor's info, before the visitor arrives
+            RequestModuleInterface<IVisitorInfo>()?.RequestInfo(agentID, agentHomeURI, 0);
+
             AgentCircuitData aCircuit = m_authenticateHandler.GetAgentCircuitData(agentID);
-            // Fake AgentCircuitData to keep IAuthorizationModule smiling
+            // Fake AgentCircuitData to keep IAuthorizationModule smiling.
+            // It includes the visitor's home URI, because AuthorizeUser needs it.
             aCircuit ??= new AgentCircuitData()
                 {
                     AgentID = agentID,
                     firstname = string.Empty,
-                    lastname = string.Empty
+                    lastname = string.Empty,
+                    ServiceURLs = new Dictionary<string, object> { ["HomeURI"] = agentHomeURI ?? string.Empty }
                 };
 
             try
