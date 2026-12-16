@@ -233,11 +233,11 @@ namespace OpenSim.Capabilities.Handlers
                     LLSDxmlEncode2.AddEndMap(lastresponse);
                     invcollSet[i] = null;
                 }
-                LLSDxmlEncode2.AddEndArrayAndMap(lastresponse);
+                LLSDxmlEncode2.AddEndArray(lastresponse);
             }
             else
             {
-                lastresponse.AppendASCII("<map><key>folders</key><array /></map>");
+                lastresponse.AppendASCII("<map><key>folders</key><array />");
             }
 
             if (bad_folders.Count > 0)
@@ -250,7 +250,7 @@ namespace OpenSim.Capabilities.Handlers
                     lastresponse.AppendASCII(bad.ToString());
                     lastresponse.AppendASCII("</uuid><key>error</key><string>Unknown</string></map>");
                 }
-                lastresponse.AppendASCII("</array></map>");
+                lastresponse.AppendASCII("</array>");
 
                 StringBuilder sb = osStringBuilderCache.Acquire();
                 sb.Append("[WEB FETCH INV DESC HANDLER]: Unable to fetch folders owned by ");
@@ -269,6 +269,7 @@ namespace OpenSim.Capabilities.Handlers
                 m_log.Warn(osStringBuilderCache.GetStringAndRelease(sb));
             }
 
+            LLSDxmlEncode2.AddEndMap(lastresponse);
             httpResponse.RawBuffer = LLSDxmlEncode2.EndToBytes(lastresponse);
         }
 
