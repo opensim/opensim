@@ -178,6 +178,13 @@ namespace OpenSim.Region.CoreModules.Avatar.InstantMessage
 
         public virtual void HandleUndeliverableMessage(GridInstantMessage im, MessageResultNotification result)
         {
+            // Don't save this warning as an offline IM
+            if (AiAvatarWarning.IsWarning(im))
+            {
+                result(false);
+                return;
+            }
+
             UndeliveredMessage handlerUndeliveredMessage = OnUndeliveredMessage;
 
             // If this event has handlers, then an IM from an agent will be

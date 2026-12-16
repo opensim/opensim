@@ -1113,6 +1113,9 @@ namespace OpenSim.Region.ClientStack.LindenUDP
             if (!m_scene.Permissions.CanInstantMessage(fromAgentID, toAgentID))
                 return;
 
+            // Anyone can send this warning, so we ignore its text and session, and use our own
+            bool aiWarning = AiAvatarWarning.IsWarning(im);
+
             UDPPacketBuffer buf = OpenSimUDPBase.GetNewUDPBuffer(m_udpClient.RemoteEndPoint);
             byte[] data = buf.Data;
 
@@ -1131,11 +1134,11 @@ namespace OpenSim.Region.ClientStack.LindenUDP
             Utils.UIntToBytesSafepos(im.ParentEstateID, data, pos); pos += 4;
             (new UUID(im.RegionID)).ToBytes(data, pos); pos += 16;
             (im.Position).ToBytes(data, pos); pos += 12;
-            data[pos++] = im.offline;
+            data[pos++] = aiWarning ? (byte)0 : im.offline;
             data[pos++] = im.dialog;
 
             // this is odd
-            if (im.imSessionID == UUID.Zero.Guid)
+            if (aiWarning || im.imSessionID == UUID.Zero.Guid)
                 (fromAgentID ^ toAgentID).ToBytes(data, pos);
             else
                 (new UUID(im.imSessionID)).ToBytes(data, pos);
@@ -1149,7 +1152,7 @@ namespace OpenSim.Region.ClientStack.LindenUDP
             if (len > 0)
                 pos += len;
 
-            len = Util.osUTF8Getbytes(im.message, data, pos + 2, 1024, true);
+            len = Util.osUTF8Getbytes(aiWarning ? AiAvatarWarning.Text : im.message, data, pos + 2, 1024, true);
             if (len == 0)
             {
                 data[pos++] = 0;
@@ -1162,7 +1165,7 @@ namespace OpenSim.Region.ClientStack.LindenUDP
                 pos += len;
             }
 
-            byte[] tmp = im.binaryBucket;
+            byte[] tmp = aiWarning ? null : im.binaryBucket;
             if(tmp is null)
             {
                 data[pos++] = 0;
@@ -1190,6 +1193,17 @@ namespace OpenSim.Region.ClientStack.LindenUDP
             data[pos++] = 0;
             data[pos++] = 0;
             data[pos++] = 0;
+
+            // MetaData block
+            if (aiWarning)
+            {
+                tmp = AiAvatarWarning.Metadata;
+                len = tmp.Length;
+                data[pos++] = 1; // number of blocks
+                data[pos++] = (byte)len;
+                data[pos++] = (byte)(len >> 8);
+                Buffer.BlockCopy(tmp, 0, data, pos, len); pos += len;
+            }
 
             buf.DataLength = pos;
             //m_udpServer.SendUDPPacket(m_udpClient, buf, ThrottleOutPacketType.Unknown, null, false, true);
