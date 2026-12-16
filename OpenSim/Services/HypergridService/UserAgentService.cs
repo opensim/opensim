@@ -601,7 +601,9 @@ namespace OpenSim.Services.HypergridService
                 }
                 else
                 {
-                    info.Add("user_flags", 0);
+                    // The fact that an avatar is AI-controlled must be known, even when
+                    // ShowDetails=false
+                    info.Add("user_flags", account.UserFlags & Constants.UserFlagAutomated);
                     info.Add("user_created", 0);
                     info.Add("user_title", string.Empty);
                 }
