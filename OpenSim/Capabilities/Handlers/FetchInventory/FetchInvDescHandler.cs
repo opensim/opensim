@@ -92,11 +92,7 @@ namespace OpenSim.Capabilities.Handlers
                 {
                     OSDMap mfolder = foldersrequested[i] as OSDMap;
                     UUID id = mfolder["folder_id"].AsUUID();
-                    if(BadRequests.ContainsKey(id))
-                    {
-                        bad_folders.Add(id);
-                    }
-                    else
+                    if(!BadRequests.ContainsKey(id))
                     {
                         LLSDFetchInventoryDescendents llsdRequest = new();
                         try
@@ -127,45 +123,7 @@ namespace OpenSim.Capabilities.Handlers
 
             if (folders is null || folders.Count == 0)
             {
-                if(bad_folders.Count == 0)
-                {
-                    httpResponse.RawBuffer = EmptyResponse;
-                    return;
-                }
-
-                osUTF8 osu = OSUTF8Cached.Acquire();
-                osu.AppendASCII("[WEB FETCH INV DESC HANDLER]: Unable to fetch folders owned by Unknown user:");
-                int limit = 5;
-                int count = 0;
-                foreach (UUID bad in bad_folders)
-                {
-                    if (BadRequests.ContainsKey(bad))
-                        continue;
-                    osu.Append((byte)' ');
-                    osu.AppendASCII(bad.ToString());
-                    ++count;
-                    if (--limit < 0)
-                        break;
-                }
-
-                if(count > 0)
-                {
-                    if (limit < 0)
-                        osu.AppendASCII(" ...");
-                    m_log.Warn(osu.ToString());
-                }
-
-                osu.Clear();
-
-                osu.AppendASCII("<llsd><map><key>folders</key><array /></map><map><key>bad_folders</key><array>");
-                foreach (UUID bad in bad_folders)
-                {
-                    osu.AppendASCII("<map><key>folder_id</key><uuid>");
-                    osu.AppendASCII(bad.ToString());
-                    osu.AppendASCII("</uuid><key>error</key><string>Unknown</string></map>");
-                }
-                osu.AppendASCII("</array></map></llsd>");
-                httpResponse.RawBuffer = OSUTF8Cached.GetArrayAndRelease(osu);
+                httpResponse.RawBuffer = EmptyResponse;
                 return;
             }
 
@@ -284,13 +242,15 @@ namespace OpenSim.Capabilities.Handlers
             {
                 if ((fold = m_LibraryService.LibraryRootFolder.FindFolder(f.folder_id)) is not null)
                 {
-                    InventoryCollection Collection = new();
-                    //ret.Collection.Folders = new List<InventoryFolderBase>();
-                    Collection.Folders = fold.RequestListOfFolders();
-                    Collection.Items = fold.RequestListOfItems();
-                    Collection.OwnerID = m_LibraryService.LibraryRootFolder.Owner;
-                    Collection.FolderID = f.folder_id;
-                    Collection.Version = fold.Version;
+                    InventoryCollection Collection = new()
+                    {
+                        //ret.Collection.Folders = new List<InventoryFolderBase>();
+                        Folders = fold.RequestListOfFolders(),
+                        Items = fold.RequestListOfItems(),
+                        OwnerID = m_LibraryService.LibraryRootFolder.Owner,
+                        FolderID = f.folder_id,
+                        Version = fold.Version
+                    };
 
                     Collection.Descendents = Collection.Items.Count + Collection.Folders.Count;
                     result.Add(Collection);
