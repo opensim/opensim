@@ -48,9 +48,7 @@ namespace OpenSim.Groups
             GroupPowers.Accountable |
             GroupPowers.JoinChat |
             GroupPowers.AllowVoiceChat |
-            GroupPowers.ReceiveNotices |
-            GroupPowers.StartProposal |
-            GroupPowers.VoteOnProposal;
+            GroupPowers.ReceiveNotices;
 
         public const GroupPowers OfficersPowers = DefaultEveryonePowers |
             GroupPowers.AllowFly |
@@ -79,6 +77,7 @@ namespace OpenSim.Groups
             GroupPowers.LandSetSale |
             GroupPowers.MemberVisible |
             GroupPowers.ModerateChat |
+            GroupPowers.PostLinks |
             GroupPowers.ObjectManipulate |
             GroupPowers.ObjectSetForSale |
             GroupPowers.ReturnGroupOwned |
@@ -86,7 +85,9 @@ namespace OpenSim.Groups
             GroupPowers.ReturnNonGroup |
             GroupPowers.RoleProperties |
             GroupPowers.SendNotices |
-            GroupPowers.SetLandingPoint;
+            GroupPowers.SetLandingPoint |
+            GroupPowers.StartProposal |
+            GroupPowers.VoteOnProposal;
 
         public const GroupPowers OwnerPowers = OfficersPowers | 
             GroupPowers.Accountable |
