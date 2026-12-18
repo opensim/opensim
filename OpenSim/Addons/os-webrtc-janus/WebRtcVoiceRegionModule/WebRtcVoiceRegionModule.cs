@@ -25,32 +25,7 @@
  * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-using log4net;
-using Mono.Addins;
-using Nini.Config;
-using OpenMetaverse;
-using OpenMetaverse.StructuredData;
-using OpenSim.Framework;
-using OpenSim.Framework.Servers.HttpServer;
-using OpenSim.Region.Framework.Interfaces;
-using OpenSim.Region.Framework.Scenes;
-using OpenSim.Server.Base;
-using System;
-using System.Collections.Concurrent;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Net;
-using System.Reflection;
-using System.Threading.Tasks;
-using Caps = OpenSim.Framework.Capabilities.Caps;
-using OSDMap = OpenMetaverse.StructuredData.OSDMap;
 
-[assembly: Addin("WebRtcVoiceRegionModule", "1.0")]
-[assembly: AddinDependency("OpenSim.Region.Framework", OpenSim.VersionInfo.VersionNumber)]
-
-namespace osWebRtcVoice
-{
     /// <summary>
     /// This module provides the WebRTC voice interface for viewer clients..
     /// 
@@ -63,6 +38,33 @@ namespace osWebRtcVoice
     /// The capabilities then pass the user request information to the IWebRtcVoiceService interface
     /// that has been registered for the reqion.
     /// </summary>
+
+using log4net;
+using Mono.Addins;
+using Nini.Config;
+using OpenMetaverse;
+using OpenMetaverse.StructuredData;
+using OpenSim.Framework;
+using OpenSim.Framework.Servers.HttpServer;
+using OpenSim.Region.Framework.Interfaces;
+using OpenSim.Region.Framework.Scenes;
+using OpenSim.Server.Base;
+using OpenSim.Services.Interfaces;
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Reflection;
+using Caps = OpenSim.Framework.Capabilities.Caps;
+using OSDMap = OpenMetaverse.StructuredData.OSDMap;
+
+[assembly: Addin("WebRtcVoiceRegionModule", "1.0")]
+[assembly: AddinDependency("OpenSim.Region.Framework", OpenSim.VersionInfo.VersionNumber)]
+
+namespace osWebRtcVoice
+{
     [Extension(Path = "/OpenSim/RegionModules", NodeName = "RegionModule", Id = "RegionVoiceModule")]
     public class WebRtcVoiceRegionModule : ISharedRegionModule
     {
@@ -76,7 +78,6 @@ namespace osWebRtcVoice
         /// </summary>
         public const int MultiAgentCallsVersion = 1;
 
-        // EMultiAgentChatSessionType::P2P_CHAT_SESSION in the viewer
         private const int P2P_CHAT_SESSION = 2;
 
         // Viewer session id -> the call channel it was provisioned for (group and P2P calls), so "call" can tell
@@ -910,9 +911,11 @@ namespace osWebRtcVoice
             }
 
             UUID otherID = new(channelID.ulonga ^ agentID.ulonga, channelID.ulongb ^ agentID.ulongb);
-            name = otherID.ToString();
             if (otherID.IsZero() || otherID.Equals(agentID))
-                return false;
+            {
+                name = otherID.ToString();
+                return false;  
+            }
 
             foreach (Scene s in SceneManager.Instance.Scenes)
             {
@@ -922,11 +925,16 @@ namespace osWebRtcVoice
                     return true;
                 }
             }
-            var account = scene.UserAccountService?.GetUserAccount(scene.RegionInfo.ScopeID, otherID);
-            if (account is null)
-                return false;
-            name = account.Name;
-            return true;
+
+            UserAccount account = scene.UserAccountService?.GetUserAccount(scene.RegionInfo.ScopeID, otherID);
+            if (account is not null)
+            {
+                name = account.Name;
+                return true;
+            }
+
+            name = string.Empty;
+            return false;
         }
 
         private static bool IsGroupSession(Scene scene, UUID sessionID)
