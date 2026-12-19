@@ -142,6 +142,18 @@ namespace OpenSim.Services.UserAccountService
                             HandleSetUserLevel);
 
                     MainConsole.Instance.Commands.AddCommand("Users", false,
+                            "set user automated",
+                            "set user automated [<first> [<last> [true|false]]]",
+                            "Set whether a program controls the avatar, for example an AI.",
+                            HandleSetUserAutomated);
+
+                    MainConsole.Instance.Commands.AddCommand("Users", false,
+                            "set user sponsor",
+                            "set user sponsor [<first> [<last> [<sponsor first> <sponsor last> | <sponsor UUID> | none]]]",
+                            "Set the human user that is responsible for a bot avatar.",
+                            HandleSetUserSponsor);
+
+                    MainConsole.Instance.Commands.AddCommand("Users", false,
                             "show account",
                             "show account <first> <last>",
                             "Show account details for the given user", HandleShowAccount);
@@ -211,6 +223,8 @@ namespace OpenSim.Services.UserAccountService
                 u.UserCountry = valueuc;
             else
                 u.UserCountry = string.Empty;
+            if (d.Data.TryGetValue("SponsorID", out string valuesp) && valuesp != null)
+                UUID.TryParse(valuesp, out u.SponsorID);
 
             u.ServiceURLs = new Dictionary<string, object>();
             if (d.Data.TryGetValue("ServiceURLs", out string ServiceURLsvalue) && !string.IsNullOrEmpty(ServiceURLsvalue))
@@ -311,7 +325,8 @@ namespace OpenSim.Services.UserAccountService
                     ["Email"] = data.Email,
                     ["Created"] = data.Created.ToString(),
                     ["UserLevel"] = data.UserLevel.ToString(),
-                    ["UserFlags"] = data.UserFlags.ToString()
+                    ["UserFlags"] = data.UserFlags.ToString(),
+                    ["SponsorID"] = data.SponsorID.ToString()
                 }
             };
             if (!string.IsNullOrEmpty(data.UserTitle))
@@ -464,6 +479,8 @@ namespace OpenSim.Services.UserAccountService
             MainConsole.Instance.Output("Created: {0}", Utils.UnixTimeToDateTime(ua.Created));
             MainConsole.Instance.Output("Level:   {0}", ua.UserLevel);
             MainConsole.Instance.Output("Flags:   {0}", ua.UserFlags);
+            if (!ua.SponsorID.IsZero())
+                MainConsole.Instance.Output("Sponsor: {0}", ua.SponsorID);
             foreach (KeyValuePair<string, Object> kvp in ua.ServiceURLs)
                 MainConsole.Instance.Output("{0}: {1}", kvp.Key, kvp.Value);
         }
@@ -577,6 +594,105 @@ namespace OpenSim.Services.UserAccountService
                 MainConsole.Instance.Output("Unable to set user level for account {0} {1}.", firstName, lastName);
             else
                 MainConsole.Instance.Output("User level set for user {0} {1} to {2}", firstName, lastName, level);
+        }
+
+        protected void HandleSetUserAutomated(string module, string[] cmdparams)
+        {
+            string firstName;
+            string lastName;
+            string rawAutomated;
+
+            if (cmdparams.Length < 4)
+                firstName = MainConsole.Instance.Prompt("First name");
+            else firstName = cmdparams[3];
+
+            if (cmdparams.Length < 5)
+                lastName = MainConsole.Instance.Prompt("Last name");
+            else lastName = cmdparams[4];
+
+            UserAccount account = GetUserAccount(UUID.Zero, firstName, lastName);
+            if (account == null)
+            {
+                MainConsole.Instance.Output("No such user");
+                return;
+            }
+
+            if (cmdparams.Length < 6)
+                rawAutomated = MainConsole.Instance.Prompt("Automated (true/false)");
+            else rawAutomated = cmdparams[5];
+
+            if (!bool.TryParse(rawAutomated, out bool automated))
+            {
+                MainConsole.Instance.Output("Invalid value: use true or false");
+                return;
+            }
+
+            if (automated)
+                account.UserFlags |= Constants.UserFlagAutomated;
+            else
+                account.UserFlags &= ~Constants.UserFlagAutomated;
+
+            if (!StoreUserAccount(account))
+                MainConsole.Instance.Output("Unable to set automated for account {0} {1}.", firstName, lastName);
+            else
+                MainConsole.Instance.Output("Automated set for user {0} {1} to {2}", firstName, lastName, automated);
+        }
+
+        protected void HandleSetUserSponsor(string module, string[] cmdparams)
+        {
+            string firstName;
+            string lastName;
+
+            if (cmdparams.Length < 4)
+                firstName = MainConsole.Instance.Prompt("First name");
+            else firstName = cmdparams[3];
+
+            if (cmdparams.Length < 5)
+                lastName = MainConsole.Instance.Prompt("Last name");
+            else lastName = cmdparams[4];
+
+            UserAccount account = GetUserAccount(UUID.Zero, firstName, lastName);
+            if (account == null)
+            {
+                MainConsole.Instance.Output("No such user");
+                return;
+            }
+
+            string[] sponsorParams = cmdparams.Length > 5 ? cmdparams[5..] :
+                MainConsole.Instance.Prompt("Sponsor (name, UUID or none)").Split(' ', StringSplitOptions.RemoveEmptyEntries);
+
+            UUID sponsorID = UUID.Zero;
+            if (sponsorParams.Length == 2)
+            {
+                UserAccount sponsor = GetUserAccount(UUID.Zero, sponsorParams[0], sponsorParams[1]);
+                if (sponsor == null)
+                {
+                    MainConsole.Instance.Output("No such sponsor");
+                    return;
+                }
+                sponsorID = sponsor.PrincipalID;
+            }
+            else if (sponsorParams.Length != 1 ||
+                (!sponsorParams[0].Equals("none", StringComparison.OrdinalIgnoreCase) && !UUID.TryParse(sponsorParams[0], out sponsorID)))
+            {
+                MainConsole.Instance.Output("Invalid sponsor: use a name, a UUID or none");
+                return;
+            }
+
+            if (sponsorID == account.PrincipalID)
+            {
+                MainConsole.Instance.Output("A user can't be their own sponsor");
+                return;
+            }
+
+            account.SponsorID = sponsorID;
+
+            if (!StoreUserAccount(account))
+                MainConsole.Instance.Output("Unable to set the sponsor of account {0} {1}.", firstName, lastName);
+            else if (sponsorID.IsZero())
+                MainConsole.Instance.Output("Sponsor removed for user {0} {1}", firstName, lastName);
+            else
+                MainConsole.Instance.Output("Sponsor set for user {0} {1} to {2}", firstName, lastName, sponsorID);
         }
 
         #endregion

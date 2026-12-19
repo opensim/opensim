@@ -67,8 +67,16 @@ namespace OpenSim.Server.Handlers.BakedTextures
             m_log.Info("[BAKES]: XBakes service enabled");
         }
 
+       private static bool IsValidId(string id)
+        {
+            return !string.IsNullOrEmpty(id) && UUID.TryParse(id, out _) && id.IndexOfAny(new char[] { '/', '\\', '.', ':' }) < 0;
+        }
+
         public byte[] Get(string id)
         {
+            if (!IsValidId(id))
+                return Array.Empty<byte>();
+
             string file = HashToFile(id);
             string diskFile = Path.Combine(m_FSBase, file);
 
@@ -85,6 +93,12 @@ namespace OpenSim.Server.Handlers.BakedTextures
 
         public void Store(string id, byte[] data, int dataLength)
         {
+            if (!IsValidId(id))
+            {
+                m_log.WarnFormat("[BAKES]: rejected store request with invalid id");
+                return;
+            }
+
             string file = HashToFile(id);
             string diskFile = Path.Combine(m_FSBase, file);
 
@@ -100,6 +114,12 @@ namespace OpenSim.Server.Handlers.BakedTextures
             if (args.Length < 3)
             {
                 MainConsole.Instance.Output("Syntax: delete bakes <ID>");
+                return;
+            }
+
+            if (!IsValidId(args[2]))
+            {
+                MainConsole.Instance.Output("Invalid ID");
                 return;
             }
 

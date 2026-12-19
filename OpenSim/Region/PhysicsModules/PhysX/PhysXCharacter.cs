@@ -205,7 +205,7 @@ namespace OpenSim.Region.PhysicsModule.PhysX
                 // about its centre, so a turning boat swings us round with it.
                 Vector3 now = m_standingOn.Position;
                 Quaternion turnedTo = m_standingOn.Orientation;
-                Vector3 onDeck = (m_position - m_standingOnLast) * Quaternion.Conjugate(m_standingOnLastRot);
+                Vector3 onDeck = (m_position - m_standingOnLast) * Quaternion.Conjugate(ref m_standingOnLastRot);
                 Vector3 carry = now + onDeck * turnedTo - m_position;
                 m_standingOnLast = now;
                 m_standingOnLastRot = turnedTo;
@@ -334,7 +334,7 @@ namespace OpenSim.Region.PhysicsModule.PhysX
 
                 Vector3 toAvatar = m_position - prim.Position;
                 bool below = toAvatar.Z > halfHeight;
-                Vector3 normal = below ? -Vector3.UnitZ : -Vector3.Normalize(new Vector3(toAvatar.X, toAvatar.Y, 0f) + new Vector3(0f, 0f, 0.0001f));
+                Vector3 normal = below ? -Vector3.UnitZ : -Vector3.Normalize(new Vector3(toAvatar.X, toAvatar.Y, 0.0001f));
                 Vector3 at = below ? new Vector3(m_position.X, m_position.Y, feetZ) : m_position;
                 ContactPoint contact = new ContactPoint(at, normal, 0.01f, below && onObject)
                 {
@@ -354,7 +354,7 @@ namespace OpenSim.Region.PhysicsModule.PhysX
                 // walking into it pushes it along at up to walking speed.
                 if (prim.IsDynamic && prim.Position.Z > feetZ && !m_flying)
                 {
-                    Vector3 away = -Vector3.Normalize(new Vector3(toAvatar.X, toAvatar.Y, 0f) + new Vector3(0f, 0f, 0.0001f));
+                    Vector3 away = -Vector3.Normalize(new Vector3(toAvatar.X, toAvatar.Y, 0.0001f));
                     float speed = Vector3.Dot(new Vector3(m_targetVelocity.X, m_targetVelocity.Y, 0f), away);
                     if (speed > 0f)
                     {

@@ -1113,6 +1113,9 @@ namespace OpenSim.Region.ClientStack.LindenUDP
             if (!m_scene.Permissions.CanInstantMessage(fromAgentID, toAgentID))
                 return;
 
+            // Anyone can send this warning, so we ignore its text and session, and use our own
+            bool aiWarning = AiAvatarWarning.IsWarning(im);
+
             UDPPacketBuffer buf = OpenSimUDPBase.GetNewUDPBuffer(m_udpClient.RemoteEndPoint);
             byte[] data = buf.Data;
 
@@ -1131,11 +1134,11 @@ namespace OpenSim.Region.ClientStack.LindenUDP
             Utils.UIntToBytesSafepos(im.ParentEstateID, data, pos); pos += 4;
             (new UUID(im.RegionID)).ToBytes(data, pos); pos += 16;
             (im.Position).ToBytes(data, pos); pos += 12;
-            data[pos++] = im.offline;
+            data[pos++] = aiWarning ? (byte)0 : im.offline;
             data[pos++] = im.dialog;
 
             // this is odd
-            if (im.imSessionID == UUID.Zero.Guid)
+            if (aiWarning || im.imSessionID == UUID.Zero.Guid)
                 (fromAgentID ^ toAgentID).ToBytes(data, pos);
             else
                 (new UUID(im.imSessionID)).ToBytes(data, pos);
@@ -1149,7 +1152,7 @@ namespace OpenSim.Region.ClientStack.LindenUDP
             if (len > 0)
                 pos += len;
 
-            len = Util.osUTF8Getbytes(im.message, data, pos + 2, 1024, true);
+            len = Util.osUTF8Getbytes(aiWarning ? AiAvatarWarning.Text : im.message, data, pos + 2, 1024, true);
             if (len == 0)
             {
                 data[pos++] = 0;
@@ -1162,7 +1165,7 @@ namespace OpenSim.Region.ClientStack.LindenUDP
                 pos += len;
             }
 
-            byte[] tmp = im.binaryBucket;
+            byte[] tmp = aiWarning ? null : im.binaryBucket;
             if(tmp is null)
             {
                 data[pos++] = 0;
@@ -1190,6 +1193,17 @@ namespace OpenSim.Region.ClientStack.LindenUDP
             data[pos++] = 0;
             data[pos++] = 0;
             data[pos++] = 0;
+
+            // MetaData block
+            if (aiWarning)
+            {
+                tmp = AiAvatarWarning.Metadata;
+                len = tmp.Length;
+                data[pos++] = 1; // number of blocks
+                data[pos++] = (byte)len;
+                data[pos++] = (byte)(len >> 8);
+                Buffer.BlockCopy(tmp, 0, data, pos, len); pos += len;
+            }
 
             buf.DataLength = pos;
             //m_udpServer.SendUDPPacket(m_udpClient, buf, ThrottleOutPacketType.Unknown, null, false, true);
@@ -5395,7 +5409,6 @@ namespace OpenSim.Region.ClientStack.LindenUDP
 
             if (terseUpdates is not null)
             {
-                int blocks = terseUpdates.Count;
                 //List<EntityUpdate> tau = new List<EntityUpdate>(30);
 
                 UDPPacketBuffer buf = OpenSimUDPBase.GetNewUDPBuffer(m_udpClient.RemoteEndPoint);
@@ -5427,13 +5440,12 @@ namespace OpenSim.Region.ClientStack.LindenUDP
                                     CreatePartImprovedTerseBlock((SceneObjectPart)eu.Entity, ref data, (eu.Flags & PrimUpdateFlags.Textures) != 0);
                                 eu.Free();
                                 pos = (int)(data - bdata);
-                                --blocks;
                                 if (pos < LLUDPServer.MAXPAYLOAD)
                                 {
                                     //tau.Add(eu);
                                     ++count;
                                 }
-                                else if (blocks > 0)
+                                else
                                 {
                                     // we need more packets
                                     UDPPacketBuffer newbuf = OpenSimUDPBase.GetNewUDPBuffer(m_udpClient.RemoteEndPoint);
@@ -6073,7 +6085,6 @@ namespace OpenSim.Region.ClientStack.LindenUDP
 
             if (objectPropertiesUpdates != null)
             {
-                int blocks = objectPropertiesUpdates.Count;
                 //List<EntityUpdate> tau = new List<EntityUpdate>(30);
 
                 UDPPacketBuffer buf = OpenSimUDPBase.GetNewUDPBuffer(m_udpClient.RemoteEndPoint);
@@ -6099,9 +6110,8 @@ namespace OpenSim.Region.ClientStack.LindenUDP
                     {
                         //tau.Add(eu);
                         ++count;
-                        --blocks;
                     }
-                    else if (blocks > 0)
+                    else
                     {
                         // we need more packets
                         UDPPacketBuffer newbuf = OpenSimUDPBase.GetNewUDPBuffer(m_udpClient.RemoteEndPoint);
@@ -6129,7 +6139,6 @@ namespace OpenSim.Region.ClientStack.LindenUDP
                         //tau = new List<EntityUpdate>(30);
                         //tau.Add(eu);
                         count = 1;
-                        --blocks;
                     }
                 }
 
@@ -7242,7 +7251,7 @@ namespace OpenSim.Region.ClientStack.LindenUDP
             else
                 zc.AddZeros(4);
 
-            zc.AddZeros(4); //update flags
+            zc.AddUInt(data.UpdateFlags); //update flags
 
             //pbs volume data 23
             //texture entry 2
@@ -12331,6 +12340,9 @@ namespace OpenSim.Region.ClientStack.LindenUDP
 
                         if (updatehandler != null)
                         {
+                            if(block.Data.Length < 12 * System.Numerics.BitOperations.PopCount((uint)(block.Type & 0x07)))
+                                continue;
+
                             ObjectChangeData udata = new();
 
                             /*ubit from ll JIRA:

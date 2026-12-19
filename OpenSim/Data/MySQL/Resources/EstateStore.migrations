@@ -81,3 +81,9 @@ BEGIN;
 ALTER TABLE `estate_settings`
     ADD COLUMN `AllowEnviromentOverride` tinyint(4) NOT NULL DEFAULT '0';
 COMMIT;
+
+:VERSION 37
+BEGIN;
+ALTER TABLE `estate_settings`
+    ADD COLUMN `DenyBots` tinyint(4) NOT NULL DEFAULT '0';
+COMMIT;

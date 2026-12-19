@@ -203,9 +203,9 @@ namespace OpenSim.Region.Framework.Scenes.Serialization
                 // Quickly check if this is a coalesced object, without fully parsing the XML
                 using (ms = new MemoryStream(data, 0, len, false))
                 {
-                    using(StreamReader sr = new StreamReader(ms, Encoding.UTF8))
+                    using(StreamReader sr = new(ms, Encoding.UTF8, leaveOpen: true))
                     {
-                        using (XmlTextReader reader = new XmlTextReader(sr))
+                        using (XmlTextReader reader = new(sr))
                         {
                             reader.DtdProcessing = DtdProcessing.Ignore;
                             reader.MoveToContent(); // skip possible xml declaration

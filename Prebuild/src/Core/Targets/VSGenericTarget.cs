@@ -604,6 +604,11 @@ namespace Prebuild.Core.Targets
                     ps.Write("    <Reference");
                     ps.Write(" Include=\"");
                     ps.Write(refr.Name);
+                    if(!string.IsNullOrEmpty(refr.Version))
+                    {
+                        ps.Write("\" Version=\"");
+                        ps.Write(refr.Version);
+                    }
                     ps.WriteLine("\" >");
                     ps.Write("    <Name>");
                     ps.Write(refr.Name);
@@ -622,6 +627,10 @@ namespace Prebuild.Core.Targets
                         {
                             // Assembly is an library (dll)
                             ps.WriteLine("    <HintPath>{0}</HintPath>", Helper.MakeFilePath(refr.Path, refr.Name, "dll"));
+                        }
+                        else if (refr.Path.EndsWith(".dll") || refr.Path.EndsWith(".exe"))
+                        {
+                            ps.WriteLine("    <HintPath>{0}</HintPath>", absolutePath);
                         }
                         else
                         {
@@ -692,7 +701,6 @@ namespace Prebuild.Core.Targets
                 //ps.WriteLine("    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>");
                 ps.WriteLine("    <ProduceReferenceAssembly>false</ProduceReferenceAssembly>");
                 ps.WriteLine("    <GenerateDependencyFile>false</GenerateDependencyFile>");
-                ps.WriteLine("    <EnableUnsafeBinaryFormatterSerialization>true</EnableUnsafeBinaryFormatterSerialization>");
                 if (listFiles)
                     ps.WriteLine("    <EnableDefaultItems>false</EnableDefaultItems>");
                 ps.WriteLine("  </PropertyGroup>");
@@ -738,6 +746,7 @@ namespace Prebuild.Core.Targets
                         ps.WriteLine("    <Optimize>{0}</Optimize>", conf.Options["OptimizeCode"]);
                         //ps.WriteLine("    <TieredCompilation>false</TieredCompilation>");
                         ps.WriteLine("    <TieredCompilationQuickJit>false</TieredCompilationQuickJit>");
+                        //ps.WriteLine("    <TieredPGO>false</TieredPGO>");
                         ps.WriteLine("    <UseCommonOutputDirectory>{0}</UseCommonOutputDirectory>", conf.Options["UseCommonOutputDirectory"].ToString());
                         ps.WriteLine("    <AppendTargetFrameworkToOutputPath>{0}</AppendTargetFrameworkToOutputPath>", conf.Options["AppendTargetFrameworkToOutputPath"].ToString());
                         ps.WriteLine("    <AppendRuntimeIdentifierToOutputPath>{0}</AppendRuntimeIdentifierToOutputPath>", conf.Options["AppendRuntimeIdentifierToOutputPath"].ToString());
@@ -1021,6 +1030,12 @@ namespace Prebuild.Core.Targets
                     //ps.Write(" Update=\"");
                     ps.Write(" Include=\"");
                     ps.Write(refr.Name);
+                    if(!string.IsNullOrEmpty(refr.Version))
+                    {
+                        ps.Write("\" Version=\"");
+                        ps.Write(refr.Version);
+                    }
+
                     ps.WriteLine("\" >");
                     ps.Write("      <Name>");
                     ps.Write(refr.Name);
@@ -1039,6 +1054,10 @@ namespace Prebuild.Core.Targets
                         {
                             // Assembly is an library (dll)
                             ps.WriteLine("      <HintPath>{0}</HintPath>", Helper.MakeFilePath(refr.Path, refr.Name, "dll"));
+                        }
+                        else if (refr.Path.EndsWith(".dll") || refr.Path.EndsWith(".exe"))
+                        {
+                            ps.WriteLine("      <HintPath>{0}</HintPath>", Helper.MakeFilePath("",refr.Path,""));
                         }
                         else
                         {
@@ -1070,6 +1089,10 @@ namespace Prebuild.Core.Targets
                         }
                     }
                     ps.WriteLine("      <Private>{0}</Private>", refr.LocalCopy);
+
+                    if(!string.IsNullOrEmpty(refr.Version))
+                        ps.WriteLine("      <SpecificVersion>True</SpecificVersion>");
+
                     ps.WriteLine("    </Reference>");
                 }
                 ps.WriteLine("  </ItemGroup>");

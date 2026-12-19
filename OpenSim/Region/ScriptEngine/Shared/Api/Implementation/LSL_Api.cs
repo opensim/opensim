@@ -120,7 +120,7 @@ namespace OpenSim.Region.ScriptEngine.Shared.Api
         protected double m_timer = Util.GetTimeStamp();
         protected bool m_waitingForScriptAnswer = false;
         protected bool m_automaticLinkPermission = false;
-        protected int m_notecardLineReadCharsMax = 255;
+        protected int m_notecardLineReadCharsMax = 1024;
         protected int m_scriptConsoleChannel = 0;
         protected bool m_scriptConsoleChannelEnabled = false;
         protected bool m_debuggerSafe = false;
@@ -172,7 +172,7 @@ namespace OpenSim.Region.ScriptEngine.Shared.Api
         protected int m_sleepMsOnXorBase64Strings = 300;
         protected int m_sleepMsOnSetParcelMusicURL = 2000;
         protected int m_sleepMsOnGetPrimMediaParams = 1000;
-        protected int m_sleepMsOnGetLinkMedia = 1000;
+        //protected int m_sleepMsOnGetLinkMedia = 1000;
         protected int m_sleepMsOnSetPrimMediaParams = 1000;
         protected int m_sleepMsOnSetLinkMedia = 1000;
         protected int m_sleepMsOnClearPrimMedia = 1000;
@@ -2590,6 +2590,34 @@ namespace OpenSim.Region.ScriptEngine.Shared.Api
                     }
                 }
             }
+        }
+
+        public void llSetAgentRot( LSL_Rotation rot, LSL_Integer flags )
+        {
+            if (m_item.PermsGranter.IsZero())
+                return;
+
+            if ((m_item.PermsMask & ScriptBaseClass.PERMISSION_TRIGGER_ANIMATION) == 0)
+            {
+                Error("llSetAgentRot","PERMISSION_TRIGGER_ANIMATION permission not set");
+                return;
+            }
+
+            ScenePresence sp = World.GetScenePresence(m_item.PermsGranter);
+            if(sp is null || sp.ParentID != 0)
+                return;
+
+            Quaternion sprot = new(0,0,(float)rot.z,(float)rot.s);
+            sprot.Normalize();
+            sp.AllowMovement = false;
+            sp.Rotation = sprot;
+            sp.UpdateFlags |= (uint)PrimFlags.DieAtEdge;
+            sp.SendAvatarDataToAgentNF(sp);
+            sp.SendAgentTerseUpdate(sp);
+            sp.UpdateFlags &= ~(uint)PrimFlags.DieAtEdge;
+            sp.SendAvatarDataToAgentNF(sp);
+            sp.AllowMovement = true;
+            //sp.SendTerseUpdateToAllClients();
         }
 
         /// <summary>
@@ -6908,6 +6936,11 @@ namespace OpenSim.Region.ScriptEngine.Shared.Api
                  {
                      flags |= ScriptBaseClass.AGENT_MALE;
                  }
+
+                 if (((agent.UserFlags & Constants.UserFlagAutomated) != 0) || agent.IsNPC)
+                 {
+                     flags |= ScriptBaseClass.AGENT_AUTOMATED;
+                 }
              }
              catch
              {
@@ -7483,6 +7516,86 @@ namespace OpenSim.Region.ScriptEngine.Shared.Api
                 if(Attachment.HasPrivateAttachmentPoint)
                     continue;
                 AttachmentsList.Add(new LSL_Key(Attachment.UUID.ToString()));
+            }
+
+            return AttachmentsList;
+        }
+
+        public LSL_List llGetAttachedListFiltered(LSL_Key AvatarID, LSL_List options)
+        {
+            // since we do not have experiences, HUDs are only returned requested ans script is owned by the avatar.
+
+            if (!UUID.TryParse(AvatarID, out UUID avID) || avID.IsZero())
+                return new LSL_List("NOT_FOUND");
+
+            ScenePresence av = World.GetScenePresence(avID);
+            if (av is null || av.IsDeleted)
+                return new LSL_List("NOT_FOUND");
+
+            if (av.IsChildAgent || av.IsInTransit)
+                return new LSL_List("NOT_ON_REGION");
+
+            List<SceneObjectGroup> Attachments = av.GetAttachments();
+
+            bool denyHUDs = true;
+            bool anyhud = false;
+            HashSet<int> requestedPoints = [];
+
+            if (options is not null)
+            {
+                for (int i = 0; i < options.Length - 1; i += 2)
+                {
+                    if (!options.TryGetIntegerItem(i, out int optionType))
+                        continue;
+                    if (!options.TryGetIntegerItem(i + 1, out int optionValue))
+                        continue;
+
+                    switch (optionType)
+                    {
+                        case ScriptBaseClass.FILTER_INCLUDE:
+                        {
+                            if (optionValue == ScriptBaseClass.ATTACH_ANY_HUD)
+                                anyhud = true;
+                            else
+                                requestedPoints.Add(optionValue);
+                            break;
+                        }
+                        case ScriptBaseClass.FILTER_FLAGS:
+                        {
+                            if ((optionValue & ScriptBaseClass.FILTER_FLAG_HUDS) != 0)
+                                denyHUDs = false;
+                            break;
+                        }
+                    }
+                }
+                denyHUDs |= av.UUID.NotEqual(m_host.OwnerID);
+            }
+
+            LSL_List AttachmentsList = new();
+
+            if (anyhud || requestedPoints.Count > 0)
+            {
+                foreach (SceneObjectGroup Attachment in Attachments)
+                {
+                    if (Attachment.HasPrivateAttachmentPoint)
+                    {
+                        if (denyHUDs)
+                            continue;
+                        if (anyhud || requestedPoints.Contains((int)Attachment.AttachmentPoint))
+                            AttachmentsList.Add(new LSL_Key(Attachment.UUID.ToString()));
+                    }
+                    else if (requestedPoints.Contains((int)Attachment.AttachmentPoint))
+                        AttachmentsList.Add(new LSL_Key(Attachment.UUID.ToString()));
+                }
+            }
+            else
+            {
+                foreach (SceneObjectGroup Attachment in Attachments)
+                {
+                    if (denyHUDs && Attachment.HasPrivateAttachmentPoint)
+                        continue;
+                    AttachmentsList.Add(new LSL_Key(Attachment.UUID.ToString()));
+                }
             }
 
             return AttachmentsList;
@@ -12284,7 +12397,7 @@ namespace OpenSim.Region.ScriptEngine.Shared.Api
 
         public LSL_List llGetLinkMedia(LSL_Integer link, LSL_Integer face, LSL_List rules)
         {
-            ScriptSleep(m_sleepMsOnGetLinkMedia);
+            //ScriptSleep(m_sleepMsOnGetLinkMedia); no delay as sl
             if (link == ScriptBaseClass.LINK_ROOT)
                 return GetPrimMediaParams(m_host.ParentGroup.RootPart, face, rules);
             else if (link == ScriptBaseClass.LINK_THIS)
@@ -15690,7 +15803,7 @@ namespace OpenSim.Region.ScriptEngine.Shared.Api
 
             if (NotecardCache.IsCached(assetID))
             {
-                return NotecardCache.GetllLine(assetID, line, 1024);
+                return NotecardCache.GetllLine(assetID, line, m_notecardLineReadCharsMax);
             }
             else
             {

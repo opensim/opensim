@@ -189,7 +189,6 @@ namespace OpenSim.Region.PhysicsModule.PhysX
         private float m_waveStyle = 0.2f;
         private float m_waveDirection = 90f;
         private bool m_wavesFromEnvironment = true;
-        private ISimulatorFeaturesModule m_simFeatures;
 
         // [PhysX] WaveViewerWarning: on a waves region, a visitor whose viewer does not draw the waves gets a
         // popup with a download link, once per visit. A viewer draws them when its name holds one of
@@ -312,20 +311,6 @@ namespace OpenSim.Region.PhysicsModule.PhysX
                     m_waves = new PhysXWaves(m_waveHeight, m_waveStyle, m_waveDirection);
                     if (!m_waves.Enabled)
                         m_waves = null;
-                    else
-                    {
-                        ISimulatorFeaturesModule featuresModule = m_frameWorkScene.RequestModuleInterface<ISimulatorFeaturesModule>();
-                        if (featuresModule != null)
-                        {
-                            OSDMap physXWaves = new()
-                            {
-                                ["Height"] = m_waveHeight,
-                                ["Style"] = m_waveStyle,
-                                ["Direction"] = m_waveDirection
-                            };
-                            featuresModule.AddOpenSimExtraFeature("PhysXWaves", physXWaves);
-                        }
-                    }
                 }
             }
             m_regionOriginX = pscene.RegionInfo.WorldLocX;
@@ -379,6 +364,21 @@ namespace OpenSim.Region.PhysicsModule.PhysX
             Initialise(m_frameWorkScene.PhysicsRequestAsset, heightMap, (float)info.RegionSettings.WaterHeight);
             UpdateWaveDirection();
 
+            if(m_waves != null)
+            {
+                ISimulatorFeaturesModule featuresModule = m_frameWorkScene.RequestModuleInterface<ISimulatorFeaturesModule>();
+                if (featuresModule != null)
+                {
+                    OSDMap physXWaves = new()
+                    {
+                        ["Height"] = m_waveHeight,
+                        ["Style"] = m_waveStyle,
+                        ["Direction"] = m_waveDirection
+                    };
+                    featuresModule.AddOpenSimExtraFeature("PhysXWaves", physXWaves);
+                }
+            }
+
             m_frameWorkScene.PhysicsEnabled = true;
         }
 
@@ -407,22 +407,6 @@ namespace OpenSim.Region.PhysicsModule.PhysX
             m_waveDirection = direction;
             m_waves = new PhysXWaves(m_waveHeight, m_waveStyle, m_waveDirection);
             m_log.InfoFormat("[PHYSX] {0}: waves travel {1:F0} degrees, from the region environment", PhysicsSceneName, m_waveDirection);
-        }
-
-        /// <summary>
-        /// This region's waves for viewers, so a viewer with the sea-waves patch
-        /// draws the same surface the physics uses: { Height, Style, Direction },
-        /// the PhysXWaves constructor arguments. Null when the sea is flat.
-        /// </summary>
-        public OSDMap WaveFeatures()
-        {
-            if (m_waves == null)
-                return null;
-            OSDMap waves = new OSDMap();
-            waves["Height"] = OSD.FromReal(m_waveHeight);
-            waves["Style"] = OSD.FromReal(m_waveStyle);
-            waves["Direction"] = OSD.FromReal(m_waveDirection);
-            return waves;
         }
 
         /// <summary>

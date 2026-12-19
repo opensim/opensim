@@ -893,28 +893,39 @@ namespace OpenSim.Region.CoreModules.World.Archiver
                     LandData = parcel
                 };
 
-                bool[,] srcLandBitmap = landObject.ConvertBytesToLandBitmap(overrideRegionSize);
-                if (landObject.IsLandBitmapEmpty(srcLandBitmap))
+                // The LandObject subscribes to the scene's OnFrame in its constructor. Clear it when done, or it stays
+                // subscribed for the life of the region and runs the frame update on the parcel's data a second time.
+                bool[,] dstLandBitmap;
+                bool isEmptyNow;
+                try
                 {
-                    m_log.Info($"[ARCHIVER]: Skipping source parcel {parcel.Name} with GlobalID: {parcel.GlobalID} LocalID: {parcel.LocalID} that has no claimed land.");
-                    continue;
-                }
-                //m_log.DebugFormat("[ARCHIVER]: Showing claimed land for source parcel: {0} with GlobalID: {1} LocalID: {2}.",
-                //   parcel.Name, parcel.GlobalID, parcel.LocalID);
-                //landObject.DebugLandBitmap(srcLandBitmap);
+                    bool[,] srcLandBitmap = landObject.ConvertBytesToLandBitmap(overrideRegionSize);
+                    if (landObject.IsLandBitmapEmpty(srcLandBitmap))
+                    {
+                        m_log.Info($"[ARCHIVER]: Skipping source parcel {parcel.Name} with GlobalID: {parcel.GlobalID} LocalID: {parcel.LocalID} that has no claimed land.");
+                        continue;
+                    }
+                    //m_log.DebugFormat("[ARCHIVER]: Showing claimed land for source parcel: {0} with GlobalID: {1} LocalID: {2}.",
+                    //   parcel.Name, parcel.GlobalID, parcel.LocalID);
+                    //landObject.DebugLandBitmap(srcLandBitmap);
 
-                bool[,] dstLandBitmap = landObject.RemapLandBitmap(srcLandBitmap, displacement, m_rotation, boundingOrigin, boundingSize, regionSize, out bool isEmptyNow);
-                if (isEmptyNow)
+                    dstLandBitmap = landObject.RemapLandBitmap(srcLandBitmap, displacement, m_rotation, boundingOrigin, boundingSize, regionSize, out isEmptyNow);
+                    if (isEmptyNow)
+                    {
+                        m_log.Warn($"[ARCHIVER]: Not adding destination parcel {parcel.Name} with GlobalID: {parcel.GlobalID} LocalID: {parcel.LocalID} because, after applying rotation, bounding and displacement, it has no claimed land.");
+                        continue;
+                    }
+                    //m_log.DebugFormat("[ARCHIVER]: Showing claimed land for destination parcel: {0} with GlobalID: {1} LocalID: {2} after applying rotation, bounding and displacement.",
+                    //    parcel.Name, parcel.GlobalID, parcel.LocalID);
+                    //landObject.DebugLandBitmap(dstLandBitmap);
+
+                    landObject.LandBitmap = dstLandBitmap;
+                    parcel.Bitmap = landObject.ConvertLandBitmapToBytes();
+                }
+                finally
                 {
-                    m_log.Warn($"[ARCHIVER]: Not adding destination parcel {parcel.Name} with GlobalID: {parcel.GlobalID} LocalID: {parcel.LocalID} because, after applying rotation, bounding and displacement, it has no claimed land.");
-                    continue;
+                    landObject.Clear();
                 }
-                //m_log.DebugFormat("[ARCHIVER]: Showing claimed land for destination parcel: {0} with GlobalID: {1} LocalID: {2} after applying rotation, bounding and displacement.",
-                //    parcel.Name, parcel.GlobalID, parcel.LocalID);
-                //landObject.DebugLandBitmap(dstLandBitmap);
-
-                landObject.LandBitmap = dstLandBitmap;
-                parcel.Bitmap = landObject.ConvertLandBitmapToBytes();
 
                 if (domerge)
                 {

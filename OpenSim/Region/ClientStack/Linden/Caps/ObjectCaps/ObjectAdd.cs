@@ -341,16 +341,12 @@ namespace OpenSim.Region.ClientStack.Linden
         private uint ReadUIntVal(OSD obj)
         {
             byte[] tmp = obj.AsBinary();
-            if (BitConverter.IsLittleEndian)
-                Array.Reverse(tmp);
             return Utils.BytesToUInt(tmp);
 
         }
         private static string ConvertUintToBytes(uint val)
         {
             byte[] resultbytes = Utils.UIntToBytes(val);
-            if (BitConverter.IsLittleEndian)
-                Array.Reverse(resultbytes);
             return String.Format("<binary>{0}</binary>", Convert.ToBase64String(resultbytes));
         }
     }

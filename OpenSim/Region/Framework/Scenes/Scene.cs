@@ -98,6 +98,19 @@ namespace OpenSim.Region.Framework.Scenes
         /// If false then physical objects are disabled, though collisions will continue as normal.
         /// </summary>
 
+        bool m_PhysicsEnabledOption = true;
+
+        /// <summary>
+        /// The region's own physics switch (its Disable Physics setting, inverted). A physics engine
+        /// setting PhysicsEnabled at start does not override it; changing the region's setting at runtime
+        /// sets it.
+        /// </summary>
+        public bool PhysicsEnabledOption
+        {
+            get { return m_PhysicsEnabledOption; }
+            set { m_PhysicsEnabledOption = value; }
+        }
+
         public bool PhysicsEnabled
         {
             get
@@ -107,7 +120,7 @@ namespace OpenSim.Region.Framework.Scenes
 
             set
             {
-                m_physicsEnabled = value;
+                m_physicsEnabled = value && m_PhysicsEnabledOption;
 
                 if (PhysicsScene is IPhysicsParameters parameters)
                 {
@@ -882,7 +895,7 @@ namespace OpenSim.Region.Framework.Scenes
             // better in the future.
             m_scripts_enabled = !RegionInfo.RegionSettings.DisableScripts;
 
-            PhysicsEnabled = !RegionInfo.RegionSettings.DisablePhysics;
+            m_PhysicsEnabledOption = !RegionInfo.RegionSettings.DisablePhysics;
 
             m_simulatorVersion = simulatorVersion + " (" + Util.RuntimeInformationStr + ")";
 
@@ -1171,7 +1184,7 @@ namespace OpenSim.Region.Framework.Scenes
 
             PhysicalPrims = true;
             CollidablePrims = true;
-            PhysicsEnabled = true;
+            m_PhysicsEnabledOption = true;
 
             AllowAvatarCrossing = true;
 
@@ -3100,9 +3113,19 @@ namespace OpenSim.Region.Framework.Scenes
             {
              */
                 UserAccount uac = UserAccountService.GetUserAccount(RegionInfo.ScopeID, user);
-                return uac is null ? 0 : uac.UserFlags;
+                if (uac is not null)
+                    return uac.UserFlags;
+
+                // A visitor from another grid: only the flags that their home grid sent
+                return RequestModuleInterface<IVisitorInfo>()?.GetFlags(user) ?? 0;
             //}
         }
+
+        /// <summary>
+        /// If an estate doesn't allow AI-controlled avatars, then this value specifies how long to
+        /// wait to find out if the visitor is a bot. If we exceed this then we let them in.
+        /// </summary>
+        private const int VisitorInfoWaitMS = 5000;
 
         #endregion
 
@@ -4020,6 +4043,7 @@ namespace OpenSim.Region.Framework.Scenes
             }
 
             ScenePresence sp;
+            bool closeEarlierSession = false;
 
             lock (m_removeClientLock)
             {
@@ -4028,6 +4052,19 @@ namespace OpenSim.Region.Framework.Scenes
                 // We need to ensure that we are not already removing the scene presence before we ask it not to be
                 // closed.
                 if (sp is not null && !sp.IsDeleted && sp.IsChildAgent &&
+                    (sp.LifecycleState == ScenePresenceState.Running || sp.LifecycleState == ScenePresenceState.PreRemove) &&
+                    sp.ControllingClient is not null && sp.ControllingClient.SessionId.NotEqual(acd.SessionID))
+                {
+                    // A child agent of an earlier session: a logout from a neighbour and a login here a moment later,
+                    // before the old region's close of its child agents arrived. Its client belongs to the old session
+                    // and circuit. Reused, it would be closed by the new session's UseCircuitCode
+                    // (LLUDPServer.AddClient), and that close removes the circuit registered below with it; the old
+                    // region's close could also remove it while this login uses it. Claim the close here, as CloseAgent
+                    // does, and close it below before the new circuit is registered.
+                    sp.LifecycleState = ScenePresenceState.Removing;
+                    closeEarlierSession = true;
+                }
+                else if (sp is not null && !sp.IsDeleted && sp.IsChildAgent &&
                     (sp.LifecycleState == ScenePresenceState.Running || sp.LifecycleState == ScenePresenceState.PreRemove))
                 {
                     m_log.Debug($"[SCENE]: Reusing existing child scene presence for {sp.Name}, state {sp.LifecycleState} in {Name}");
@@ -4061,6 +4098,17 @@ namespace OpenSim.Region.Framework.Scenes
                         m_log.Debug($"[SCENE]: Set DoNotCloseAfterTeleport for child scene presence {sp.Name} in {Name} because this region will attempt end-of-teleport close from a previous close.");
                     }
                 }
+            }
+
+            if (closeEarlierSession)
+            {
+                m_log.InfoFormat(
+                    "[SCENE]: Closing the child agent of an earlier session of {0} {1} in {2} for a new connection",
+                    sp.Name, sp.UUID, Name);
+
+                // a child agent: the connection-closed handlers do not log the user out
+                sp.ControllingClient.Close(true, true);
+                sp = null;
             }
 
             // Need to poll here in case we are currently deleting an sp.  Letting threads run over each other will
@@ -4401,8 +4449,25 @@ namespace OpenSim.Region.Framework.Scenes
                     return true;
                 }
 
+                if (RegionInfo.EstateSettings.DenyBots)
+                {
+                    // Check with the visitor's home grid to find if this is an AI-controlled avatar
+                    string homeURI = null;
+                    if (agent.ServiceURLs is not null && agent.ServiceURLs.TryGetValue("HomeURI", out object uri))
+                        homeURI = uri?.ToString();
+                    RequestModuleInterface<IVisitorInfo>()?.RequestInfo(agent.AgentID, homeURI, VisitorInfoWaitMS);
+                }
+
                 // check estate ban
                 int flags = GetUserFlags(agent.AgentID);
+                if (RegionInfo.EstateSettings.DeniesBot(agent.AgentID, flags))
+                {
+                    m_log.InfoFormat("[CONNECTION BEGIN]: Denied access to: {0} ({1} {2}) at {3} because the avatar is AI-controlled",
+                            agent.AgentID, agent.firstname, agent.lastname, RegionInfo.RegionName);
+                    reason = string.Format("Denied access to region {0}: This region doesn't allow AI-controlled avatars.",
+                            RegionInfo.RegionName);
+                    return false;
+                }
                 if (RegionInfo.EstateSettings.IsBanned(agent.AgentID, flags))
                 {
                     m_log.WarnFormat("[CONNECTION BEGIN]: Denied access to: {0} ({1} {2}) at {3} because the user is on the banlist",
@@ -6007,13 +6072,18 @@ Environment.Exit(1);
                 return false;
             }
 
+            // Start to ask a visitor's home grid for the visitor's info, before the visitor arrives
+            RequestModuleInterface<IVisitorInfo>()?.RequestInfo(agentID, agentHomeURI, 0);
+
             AgentCircuitData aCircuit = m_authenticateHandler.GetAgentCircuitData(agentID);
-            // Fake AgentCircuitData to keep IAuthorizationModule smiling
+            // Fake AgentCircuitData to keep IAuthorizationModule smiling.
+            // It includes the visitor's home URI, because AuthorizeUser needs it.
             aCircuit ??= new AgentCircuitData()
                 {
                     AgentID = agentID,
                     firstname = string.Empty,
-                    lastname = string.Empty
+                    lastname = string.Empty,
+                    ServiceURLs = new Dictionary<string, object> { ["HomeURI"] = agentHomeURI ?? string.Empty }
                 };
 
             try

@@ -29,7 +29,6 @@ using System;
 using System.IO;
 using System.Collections.Generic;
 using System.Reflection;
-using System.Runtime.Serialization.Formatters.Binary;
 using System.Text;
 using System.Threading;
 using System.Timers;
@@ -521,31 +520,39 @@ namespace OpenSim.Region.CoreModules.Asset
 
             try
             {
-                using FileStream stream = File.Open(filename, FileMode.Open, FileAccess.Read, FileShare.Read);
+                byte[] bytes;
+                using (FileStream stream = File.Open(filename, FileMode.Open, FileAccess.Read, FileShare.Read))
+                {
+                    if (stream.Length == 0)
+                        return null;
+                    bytes = new byte[stream.Length];
+                    stream.ReadExactly(bytes);
+                }
 
-                if (stream.Length == 0) // Empty file will trigger exception below
-                    return null;
+                // current format, or a file written by older versions with BinaryFormatter.
+                // Neither path uses BinaryFormatter, which must not be used to read data.
+                if (AssetBase.TryDecodeCacheFormat(bytes, out asset))
+                    m_DiskHits++;
 
-                BinaryFormatter bformatter = new();
-                asset = (AssetBase)bformatter.Deserialize(stream);
+                else if (AssetBase.DecodeFromNRBF(bytes, out asset))
+                {
+                    m_DiskHits++;
+                    UpdateFileCache(asset.ID, asset, true);
+                }
+                else
+                {
+                    asset = null;
+                    m_log.Warn($"[FLOTSAM ASSET CACHE]: Failed to decode file {filename} for asset {id}, removing it");
 
-                m_DiskHits++;
+                    // corrupted or unknown format, delete it so it is cached again
+                    File.Delete(filename);
+                }
             }
             catch (FileNotFoundException)
             {
             }
             catch (DirectoryNotFoundException)
             {
-            }
-            catch (System.Runtime.Serialization.SerializationException e)
-            {
-                m_log.Warn($"[FLOTSAM ASSET CACHE]: Failed to get file {filename} for asset {id}: {e.Message}");
-
-                // If there was a problem deserializing the asset, the asset may
-                // either be corrupted OR was serialized under an old format
-                // {different version of AssetBase} -- we should attempt to
-                // delete it and re-cache
-                File.Delete(filename);
             }
             catch (Exception e)
             {
@@ -1013,8 +1020,7 @@ namespace OpenSim.Region.CoreModules.Asset
 
                     using (Stream stream = File.Open(tempname, FileMode.Create))
                     {
-                        BinaryFormatter bformatter = new();
-                        bformatter.Serialize(stream, asset);
+                        asset.WriteCacheFormat(stream);
                         stream.Flush();
                     }
                     m_lastFileAccessTimeChange?.Add(filename, 900000);

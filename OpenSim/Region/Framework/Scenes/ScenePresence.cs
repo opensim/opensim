@@ -326,6 +326,7 @@ namespace OpenSim.Region.Framework.Scenes
         public int UserFlags
         {
             get { return m_userFlags; }
+            set { m_userFlags = value; }
         }
 
         // Flying
@@ -683,6 +684,8 @@ namespace OpenSim.Region.Framework.Scenes
          }
 
         public bool AllowMovement { get; set; }
+        public uint UpdateFlags { get; set; }
+
 
         private bool m_setAlwaysRun;
         public bool SetAlwaysRun
@@ -932,6 +935,7 @@ namespace OpenSim.Region.Framework.Scenes
         public Vector3 AngularVelocity
         {
             get { return m_AngularVelocity; }
+            set { m_AngularVelocity = value; }
         }
 
         public bool IsChildAgent { get; set; }
@@ -1143,13 +1147,14 @@ namespace OpenSim.Region.Framework.Scenes
 
             UserAccount account = m_scene.UserAccountService.GetUserAccount(m_scene.RegionInfo.ScopeID, m_uuid);
             if (account is not null)
-            { 
+            {
                 m_userFlags = account.UserFlags;
                 GodController = new GodController(world, this, account.UserLevel);
             }
             else
             {
-                m_userFlags = 0;
+                // A visitor from another grid: only the flags that their home grid sent
+                m_userFlags = m_scene.RequestModuleInterface<IVisitorInfo>()?.GetFlags(m_uuid) ?? 0;
                 GodController = new GodController(world, this, 0);
             }
 
@@ -2404,7 +2409,7 @@ namespace OpenSim.Region.Framework.Scenes
                         IEntityTransferModule m_agentTransfer = m_scene.RequestModuleInterface<IEntityTransferModule>();
                         m_agentTransfer?.EnableChildAgents(this);
 
-                        m_lastChildUpdatesTime = Util.EnvironmentTickCount() + 10000;
+                        m_lastChildUpdatesTime = Util.EnvironmentTickCount();
                         m_lastChildAgentUpdatePosition = AbsolutePosition;
                         m_lastChildAgentCheckPosition = m_lastChildAgentUpdatePosition;
                         m_lastChildAgentUpdateDrawDistance = DrawDistance;
@@ -2671,7 +2676,8 @@ namespace OpenSim.Region.Framework.Scenes
 
             if (AllowMovement)
             {
-                Rotation = agentData.BodyRotation;
+                if((UpdateFlags & (uint)(uint)PrimFlags.DieAtEdge) == 0)
+                    Rotation = agentData.BodyRotation;
 
                 //m_log.DebugFormat("[SCENE PRESENCE]: Initial body rotation {0} for {1}", agentData.BodyRotation, Name);
                 bool update_movementflag = false;
@@ -2852,12 +2858,9 @@ namespace OpenSim.Region.Framework.Scenes
             // from this location from time to time.
             CameraPosition = agentData.CameraCenter;
 
-            CameraAtAxis = agentData.CameraAtAxis;
-            CameraAtAxis.Normalize();
-            CameraLeftAxis = agentData.CameraLeftAxis;
-            CameraLeftAxis.Normalize();
-            CameraUpAxis = agentData.CameraUpAxis;
-            CameraUpAxis.Normalize();
+            CameraAtAxis = Vector3.Normalize(ref agentData.CameraAtAxis);
+            CameraLeftAxis = Vector3.Normalize(ref agentData.CameraLeftAxis);
+            CameraUpAxis = Vector3.Normalize(ref agentData.CameraUpAxis);
 
             CameraRotation = Util.Axes2Rot(CameraAtAxis, CameraLeftAxis, CameraUpAxis);
 
@@ -4115,7 +4118,7 @@ namespace OpenSim.Region.Framework.Scenes
 
                     m_reprioritizationLastPosition = AbsolutePosition;
                     m_reprioritizationLastDrawDistance = DrawDistance;
-                    m_reprioritizationLastTime = Util.EnvironmentTickCount() + 15000; // delay it
+                    m_reprioritizationLastTime = Util.EnvironmentTickCount();
 
                     m_reprioritizationBusy = false;
                 }
@@ -4126,7 +4129,7 @@ namespace OpenSim.Region.Framework.Scenes
                     IEntityTransferModule m_agentTransfer = m_scene.RequestModuleInterface<IEntityTransferModule>();
                     m_agentTransfer?.EnableChildAgents(this);
 
-                    m_lastChildUpdatesTime = Util.EnvironmentTickCount() + 10000;
+                    m_lastChildUpdatesTime = Util.EnvironmentTickCount();
                     m_lastChildAgentUpdatePosition = AbsolutePosition;
                     m_lastChildAgentCheckPosition = m_lastChildAgentUpdatePosition;
                     m_lastChildAgentUpdateDrawDistance = DrawDistance;

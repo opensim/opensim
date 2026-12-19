@@ -28,6 +28,8 @@
 
 using System;
 using OpenMetaverse;
+using OpenSim.Framework;
+
 
 namespace OpenSim.Region.PhysicsModules.SharedBase
 {
@@ -42,7 +44,7 @@ namespace OpenSim.Region.PhysicsModules.SharedBase
     public sealed class DreamStormWaves
     {
         private const int WaveCount = 4;
-        private const double Gravity = 9.81;
+        private readonly double Gravity = 9.8f;
 
         // Each wave's length and turn from the main direction, relative to the first wave.
         private static readonly double[] s_lengthRatio = { 1.0, 0.61, 0.37, 0.23 };
@@ -64,14 +66,15 @@ namespace OpenSim.Region.PhysicsModules.SharedBase
         /// <param name="waveHeight">Crest-to-trough height of the biggest combined wave, metres.</param>
         /// <param name="waveStyle">0 = long slow swell, 1 = short choppy sea.</param>
         /// <param name="directionDegrees">Direction the waves travel, compass degrees (0 = north, 90 = east).</param>
-        public DreamStormWaves(float waveHeight, float waveStyle, float directionDegrees)
+        public DreamStormWaves(float waveHeight, float waveStyle, float directionDegrees, float gravity)
         {
+            Gravity = gravity;
             double style = Math.Clamp(waveStyle, 0f, 1f);
             double height = Math.Max(0f, waveHeight);
 
-            double mainLength = Lerp(120.0, 12.0, style);
-            double steepness = Lerp(0.15, 0.7, style);
-            double spread = Lerp(0.4, 1.0, style);
+            double mainLength = Utils.Lerp(120.0, 12.0, style);
+            double steepness = Utils.Lerp(0.15, 0.7, style);
+            double spread = Utils.Lerp(0.4, 1.0, style);
 
             double ampSum = 0;
             for (int i = 0; i < WaveCount; i++)
@@ -181,11 +184,6 @@ namespace OpenSim.Region.PhysicsModules.SharedBase
                 sx = x - dx;
                 sy = y - dy;
             }
-        }
-
-        private static double Lerp(double a, double b, double t)
-        {
-            return a + (b - a) * t;
         }
     }
 }

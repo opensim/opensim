@@ -73,7 +73,7 @@ namespace OpenSim.Region.Framework.Interfaces
         bool IsTerrainXfer(ulong xferID);
         bool handleEstateChangeInfoCap(string estateName, UUID invoice,
             bool externallyVisible, bool allowDirectTeleport, bool denyAnonymous, bool denyAgeUnverified,
-            bool alloVoiceChat, bool overridePublicAccess, bool allowEnvironmentOverride);
+            bool alloVoiceChat, bool overridePublicAccess, bool allowEnvironmentOverride, bool denyBots);
         void HandleRegionInfoRequest(IClientAPI remote_client);
         bool SetRegionInfobyCap(OSDMap map);
     }

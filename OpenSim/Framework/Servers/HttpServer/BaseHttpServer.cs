@@ -1345,7 +1345,6 @@ namespace OpenSim.Framework.Servers.HttpServer
             {
                 xmlRprcRequest.Params.Add(request.RemoteIPEndPoint); // Param[1]
                 xmlRprcRequest.Params.Add(request.Url); // Param[2]
-
                 xmlRprcRequest.Params.Add(request.Headers["x-forwarded-for"]); // Param[3]
 
                 // reserve this for

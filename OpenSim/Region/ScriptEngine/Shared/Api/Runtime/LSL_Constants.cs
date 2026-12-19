@@ -105,6 +105,8 @@ namespace OpenSim.Region.ScriptEngine.Shared.ScriptBase
         public const int AGENT_BUSY = 0x800;
         public const int AGENT_ALWAYS_RUN = 0x1000;
         public const int AGENT_AUTOPILOT = 0x2000;
+        //ApiDesc The agent is controlled by a program, such as an AI, or is an NPC
+        public const int AGENT_AUTOMATED = 0x4000;
         public const int AGENT_MALE = 0x40000000;
 
         //Particle Systems
@@ -540,9 +542,9 @@ namespace OpenSim.Region.ScriptEngine.Shared.ScriptBase
         public const int PRIM_PHYSICS_SHAPE_CONVEX = 2;
 
         // PRIM_REFLECTION_PROBE flags
-        public const int PRIM_REFLECTION_PROBE_BOX = 1; // 1
-        public const int PRIM_REFLECTION_PROBE_DYNAMIC = 2; // 2
-        public const int PRIM_REFLECTION_PROBE_MIRROR = 4; // 2
+        public const int PRIM_REFLECTION_PROBE_BOX = 1;
+        public const int PRIM_REFLECTION_PROBE_DYNAMIC = 2;
+        public const int PRIM_REFLECTION_PROBE_MIRROR = 4;
 
         public const int PROFILE_NONE = 0;
         public const int PROFILE_SCRIPT_MEMORY = 1;
@@ -1128,5 +1130,13 @@ namespace OpenSim.Region.ScriptEngine.Shared.ScriptBase
         public const int BEACON_MAP  = 0x1;
         public const int BEACON_SHOW_MAP  = 0x1;
         public const int BEACON_FOCUS_MAP = 0x2;
+
+        // for llGetAttachedListFiltered
+        public const int FILTER_INCLUDE = 1;
+        public const int FILTER_FLAGS = 2;
+        public const int FILTER_FLAG_HUDS = 0x1;
+        public const int ATTACH_ANY_HUD = -1;
+
+
     }
 }

@@ -169,6 +169,13 @@ namespace OpenSim.Framework.Console
             m_UserName = netConfig.GetString("ConsoleUser", String.Empty);
             m_Password = netConfig.GetString("ConsolePass", String.Empty);
 
+            // no login without both a user and a password: an empty ConsolePass would accept an empty PASS
+            if (m_UserName.Length == 0 || m_Password.Length == 0)
+            {
+                m_log.Warn("[REMOTE CONSOLE]: ConsoleUser and ConsolePass are not both set in [Network]; remote console logins are refused");
+                m_UserName = String.Empty;
+            }
+
             // Woefully underdocumented, this is what makes javascript
             // console clients work. Set to "*" for anywhere or (better)
             // to specific addresses.

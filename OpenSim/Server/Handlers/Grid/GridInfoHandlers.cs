@@ -83,13 +83,13 @@ namespace OpenSim.Server.Handlers.Grid
         {
             IConfig gridCfg = configSource.Configs["GridInfoService"];
 
-            stats_available = !gridCfg.GetBoolean("DisableStatsEndpoint", false);
             _lastrun = 0;
 
+            stats_available = gridCfg != null && !gridCfg.GetBoolean("DisableStatsEndpoint", false);
             if (stats_available)
             {
                 stats_available = false;
-                string gridService = m_Config.Configs["GridService"].GetString("LocalServiceModule", string.Empty);
+                string gridService = m_Config.Configs["GridService"]?.GetString("LocalServiceModule", string.Empty);
                 if(!string.IsNullOrEmpty(gridService))
                 {
                     m_GridService = ServerUtils.LoadPlugin<IGridService>(gridService, [m_Config]);

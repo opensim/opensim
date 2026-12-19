@@ -507,6 +507,12 @@ namespace OpenSim.Region.ScriptEngine.Shared.ScriptBase
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public LSL_List llGetAttachedListFiltered(LSL_Key AvatarID, LSL_List options)
+        {
+            return m_LSL_Functions.llGetAttachedListFiltered(AvatarID, options);
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public LSL_List llGetBoundingBox(string obj)
         {
             return m_LSL_Functions.llGetBoundingBox(obj);
@@ -2904,6 +2910,12 @@ namespace OpenSim.Region.ScriptEngine.Shared.ScriptBase
         public void llSetRenderMaterial(LSL_String material, LSL_Integer face)
         {
             m_LSL_Functions.llSetRenderMaterial(material, face);
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public void llSetAgentRot( LSL_Rotation rot, LSL_Integer flags )
+        {
+            m_LSL_Functions.llSetAgentRot( rot, flags );
         }
     }
 }

@@ -35,6 +35,7 @@ using OpenMetaverse;
 using OpenSim.Framework;
 using OpenSim.Region.Framework.Interfaces;
 using OpenSim.Region.Framework.Scenes;
+using PresenceInfo = OpenSim.Services.Interfaces.PresenceInfo;
 
 namespace OpenSim.Region.CoreModules.Avatar.InstantMessage
 {
@@ -50,6 +51,10 @@ namespace OpenSim.Region.CoreModules.Avatar.InstantMessage
         protected bool m_enabled = false;
 
         protected readonly List<Scene> m_scenes = new List<Scene>();
+
+        // Remember who was already warned: (AI-controlled avatar, other avatar)
+        private readonly ExpiringCacheOS<(UUID, UUID), bool> m_aiWarnings = new(60000);
+        private const int AiWarningExpireSeconds = 24 * 3600;
 
         #region Region Module interface
 
@@ -122,6 +127,7 @@ namespace OpenSim.Region.CoreModules.Avatar.InstantMessage
 
         public virtual void Close()
         {
+            m_aiWarnings.Dispose();
         }
 
         public virtual string Name
@@ -191,6 +197,95 @@ namespace OpenSim.Region.CoreModules.Avatar.InstantMessage
                         );
                 }
             );
+
+            WarnAboutAiAvatar(im);
+        }
+
+        /// <summary>
+        /// If one of the avatars in a one-to-one IM is AI-controlled, warns the other one.
+        /// It repeats the warning at most once a day.
+        /// </summary>
+        private void WarnAboutAiAvatar(GridInstantMessage im)
+        {
+            if (im.dialog != (byte)InstantMessageDialog.MessageFromAgent || im.fromGroup || AiAvatarWarning.IsWarning(im))
+                return;
+
+            UUID fromID = new(im.fromAgentID);
+            UUID toID = new(im.toAgentID);
+            if (fromID.IsZero() || toID.IsZero() || fromID.Equals(toID))
+                return;
+
+            ScenePresence from = FindPresence(fromID);
+            if (from is not null && (from.UserFlags & Constants.UserFlagAutomated) != 0)
+                SendAiWarning(from, toID);
+
+            ScenePresence to = FindPresence(toID);
+            if (to is not null && (to.UserFlags & Constants.UserFlagAutomated) != 0)
+                SendAiWarning(to, fromID);
+        }
+
+        private ScenePresence FindPresence(UUID agentID)
+        {
+            lock (m_scenes)
+            {
+                foreach (Scene scene in m_scenes)
+                {
+                    ScenePresence sp = scene.GetScenePresence(agentID);
+                    if (sp is not null && !sp.IsDeleted)
+                        return sp;
+                }
+            }
+            return null;
+        }
+
+        private void SendAiWarning(ScenePresence ai, UUID otherID)
+        {
+            (UUID, UUID) pair = (ai.UUID, otherID);
+            lock (m_aiWarnings)
+            {
+                if (m_aiWarnings.ContainsKey(pair))
+                    return;
+                m_aiWarnings.AddOrUpdate(pair, true, AiWarningExpireSeconds);
+            }
+
+            GridInstantMessage warning = AiAvatarWarning.Create(ai.Scene, ai.UUID, ai.Name, otherID);
+
+            void Send() => m_TransferModule.SendInstantMessage(warning, success =>
+            {
+                if (!success)
+                    m_aiWarnings.Remove(pair);
+            });
+
+            if (FindPresence(otherID) is not null)
+            {
+                Send();
+                return;
+            }
+
+            // Warn only avatars in this grid, because other grids might show it as a normal IM
+            Util.FireAndForget(delegate
+            {
+                bool sent = false;
+                try
+                {
+                    PresenceInfo[] presences = ai.Scene.PresenceService.GetAgents([otherID.ToString()]);
+                    if (presences is not null && Array.Exists(presences, p => !p.RegionID.IsZero()))
+                    {
+                        Send();
+                        sent = true;
+                    }
+                }
+                catch (Exception e)
+                {
+                    m_log.WarnFormat("[INSTANT MESSAGE]: Couldn't warn {0} about the AI-controlled avatar {1}: {2}",
+                        otherID, ai.UUID, e.Message);
+                }
+                finally
+                {
+                    if (!sent)
+                        m_aiWarnings.Remove(pair);
+                }
+            }, null, "InstantMessageModule.SendAiWarning");
         }
 
         /// <summary>

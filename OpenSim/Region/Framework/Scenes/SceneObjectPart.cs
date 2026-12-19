@@ -1822,7 +1822,8 @@ namespace OpenSim.Region.Framework.Scenes
                     {
                         if (PhysActor != null)
                         {
-                            ParentGroup.Scene.RemovePhysicalPrim(1);
+                            if(PhysActor.IsPhysical)
+                                ParentGroup.Scene.RemovePhysicalPrim(1);
                             RemoveFromPhysics();
 //                            Stop();
                         }
@@ -4729,7 +4730,7 @@ namespace OpenSim.Region.Framework.Scenes
                 Stop();
                 if (pa != null)
                 {
-                    if(wasUsingPhysics)
+                    if(wasUsingPhysics && ParentGroup.Scene.PhysicalPrims)
                         ParentGroup.Scene.RemovePhysicalPrim(1);
                     RemoveFromPhysics();
                 }
@@ -4791,7 +4792,14 @@ namespace OpenSim.Region.Framework.Scenes
         private void AddToPhysics(bool isPhysical, bool isPhantom, bool building, bool applyDynamics)
         {
             if (ParentGroup.Scene != null)
+            {
+                if(!ParentGroup.Scene.PhysicalPrims)
+                {
+                    isPhysical = false;
+                    applyDynamics = false;
+                }
                 ClampScale(isPhysical);
+            }
 
             PhysicsActor pa;
             Vector3 velocity = Velocity;

@@ -20,7 +20,7 @@ namespace Prebuild.Core.Targets
         #region Fields
 
         string solutionVersion = "12.00";
-        string productVersion = "117.3.2";
+        string productVersion = "17.3.2";
         string schemaVersion = "2.0";
         string versionName = "Visual Studio Version 17";
         string name = "vs2022";

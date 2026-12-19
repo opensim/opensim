@@ -782,7 +782,7 @@ namespace OpenSim.Region.PhysicsModule.PhysX
         {
             if (length <= 0f || direction.LengthSquared() < 1e-12f)
                 return 0;
-            direction = Vector3.Normalize(direction);
+            direction = Vector3.Normalize(ref direction);
             PxVec3 o = PxVec3_new_3(origin.X, origin.Y, origin.Z);
             PxVec3 dir = PxVec3_new_3(direction.X, direction.Y, direction.Z);
             PxQueryFilterData filter = PxQueryFilterData_new();

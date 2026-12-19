@@ -233,7 +233,7 @@ namespace OSHttpServer
             }
 
             var buffer = new byte[m_body.Length];
-            m_body.Read(buffer, 0, (int)m_body.Length);
+            m_body.ReadExactly(buffer, 0, (int)m_body.Length);
             request.Body = new MemoryStream();
             request.Body.Write(buffer, 0, buffer.Length);
             request.Body.Seek(0, SeekOrigin.Begin);
@@ -283,7 +283,6 @@ namespace OSHttpServer
             get
             {
                 m_remoteIPEndPoint ??= m_context.LocalIPEndPoint;
-
                 return m_remoteIPEndPoint;
             }
             set

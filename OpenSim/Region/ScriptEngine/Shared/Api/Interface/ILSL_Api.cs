@@ -132,6 +132,7 @@ namespace OpenSim.Region.ScriptEngine.Shared.Api.Interfaces
           LSL_List llGetAnimationList(LSL_Key id);
        LSL_Integer llGetAttached();
           LSL_List llGetAttachedList(LSL_Key id);
+          LSL_List llGetAttachedListFiltered(LSL_Key AvatarID, LSL_List options);
           LSL_List llGetBoundingBox(string obj);
         LSL_Float  llGetCameraAspect();
         LSL_Float  llGetCameraFOV();
@@ -538,5 +539,6 @@ namespace OpenSim.Region.ScriptEngine.Shared.Api.Interfaces
         LSL_Integer llIsLinkGLTFMaterial(LSL_Integer linknum, LSL_Integer face);
          LSL_Vector llWorldPosToHUD(LSL_Vector WorldPosition);
                void llSetRenderMaterial(LSL_String material, LSL_Integer face);
+               void llSetAgentRot( LSL_Rotation rot, LSL_Integer flags );
     }
 }
