@@ -383,7 +383,14 @@ namespace OpenSim
             // TODO: Add config option to allow users to turn off error reporting
             // TODO: Post error report (disabled for now)
 
-            string msg = $"\r\nAPPLICATION EXCEPTION DETECTED: {e}\r\n\r\n";
+            string msg =
+                $"\r\nAPPLICATION EXCEPTION DETECTED\r\n" +
+                $"UTC: {DateTime.UtcNow:O}\r\n" +
+                $"Host: {Environment.MachineName}\r\n" +
+                $"PID: {Environment.ProcessId}\r\n" +
+                $"Thread ID: {Environment.CurrentManagedThreadId}\r\n" +
+                $"Thread Name: {System.Threading.Thread.CurrentThread.Name ?? "Unnamed"}\r\n" +
+                $"Runtime: {Environment.Version}\r\n\r\n";
 
             Exception ex = (Exception)e.ExceptionObject;
 
@@ -406,13 +413,16 @@ namespace OpenSim
                     {
                         Directory.CreateDirectory(m_crashDir);
                     }
-                    string log = Util.GetUniqueFilename(ex.GetType() + ".txt");
+                    //give each crash report a unique name
+                    string log =
+                        $"{DateTime.UtcNow:yyyyMMdd-HHmmss-fff}-" +
+                        $"{Environment.ProcessId}-{ex.GetType().Name}-{Guid.NewGuid():N}.txt";
                     using (StreamWriter m_crashLog = new StreamWriter(Path.Combine(m_crashDir, log)))
                     {
                         m_crashLog.WriteLine(msg);
                     }
 
-                    File.Copy("OpenSim.ini", Path.Combine(m_crashDir, log + "_OpenSim.ini"), true);
+                    //File.Copy("OpenSim.ini", Path.Combine(m_crashDir, log + "_OpenSim.ini"), true);
                 }
                 catch (Exception e2)
                 {
