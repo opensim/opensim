@@ -694,7 +694,9 @@ namespace OpenSim.Region.ClientStack.LindenUDP
         /// <param name="categories">Throttle categories to fire the callback for</param>
         private void BeginFireQueueEmpty(ThrottleOutPacketTypeFlags categories)
         {
-            if (!QueueEmptyRunning && HasUpdates(categories) && OnQueueEmpty is not null)
+            if (!QueueEmptyRunning &&
+                OnQueueEmpty is not null &&
+                HasUpdates?.Invoke(categories) == true)
             {
                 double start = Util.GetTimeStampMS();
                 if (start < m_nextOnQueueEmpty)
