@@ -1061,7 +1061,22 @@ namespace OpenSim.Region.Framework.Scenes
         /// <param name="sceneObjectAsset"></param>
         private void RecordSceneObjectAssetUuids(AssetBase sceneObjectAsset)
         {
-            osUTF8Slice data = new(sceneObjectAsset.Data);
+
+            byte[] payload = sceneObjectAsset.Data;
+            
+            if (payload == null || payload.Length == 0)
+                return;
+            
+            // Tolerate legacy null-terminated XML assets.
+            int length = payload.Length;
+            
+            while (length > 0 && payload[length - 1] == 0)
+                --length;
+            
+            if (length == 0)
+                return;
+            
+            osUTF8Slice data = new(payload, 0, length);
 
             while (data.Length > 0)
             {
