@@ -925,6 +925,25 @@ namespace OpenSim.Region.Framework.Scenes
             }
         }
 
+        private static osUTF8Slice XmlByteSlice(
+            osUTF8Slice data, int start, int length)
+        {
+            if (start < 0 || length < 0 ||
+                start > data.Length ||
+                length > data.Length - start)
+            {
+                throw new System.IO.InvalidDataException(
+                    "Invalid XML byte slice boundaries");
+            }
+        
+            byte[] bytes = new byte[length];
+        
+            for (int i = 0; i < length; i++)
+                bytes[i] = data[start + i];
+        
+            return new osUTF8Slice(bytes);
+        }
+
         private int getxmlNode(osUTF8Slice data, out osUTF8Slice h)
         {
             h = data;
@@ -944,11 +963,11 @@ namespace OpenSim.Region.Framework.Scenes
                 throw new System.IO.InvalidDataException(
                     "Invalid or incomplete XML node");
         
-            h = data.SubUTF8(st + 1, ed - st - 1);
+            h = XmlByteSlice(data, st + 1, ed - st - 1);
             h.SelfTrim();
         
             int consumed = ed + 1;
-            data.SubUTF8Self(consumed);
+            data.MoveStart(consumed);
         
             if (data.Length >= length)
                 throw new System.IO.InvalidDataException(
@@ -971,8 +990,8 @@ namespace OpenSim.Region.Framework.Scenes
                 if (indx < 0)
                     return false;
 
-                osUTF8Slice tmp = data.SubUTF8(0, indx);
-                data.SubUTF8Self(indx);
+                osUTF8Slice tmp = XmlByteSlice(data, 0, indx);
+                data.MoveStart(indx);
 
                 return osUTF8Slice.TryParseUUID(tmp, out id);
             }
@@ -985,8 +1004,8 @@ namespace OpenSim.Region.Framework.Scenes
                 if (indx < 0)
                     return false;
 
-                osUTF8Slice tmp = data.SubUTF8(0, indx);
-                data.SubUTF8Self(indx);
+                osUTF8Slice tmp = XmlByteSlice(data, 0, indx);
+                data.MoveStart(indx);
 
                 return osUTF8Slice.TryParseUUID(tmp, out id);
             }
@@ -1001,8 +1020,8 @@ namespace OpenSim.Region.Framework.Scenes
             if(indx <= 0)
                 return false;
 
-            osUTF8Slice tmp = data.SubUTF8(0, indx);
-            data.SubUTF8Self(indx);
+            osUTF8Slice tmp = XmlByteSlice(data, 0, indx);
+            data.MoveStart(indx);
 
             tmp.SelfTrim();
             if(tmp.Length == 0)
@@ -1316,10 +1335,10 @@ namespace OpenSim.Region.Framework.Scenes
                     int indx = data.IndexOf((byte)'<');
                     if(indx < 0)
                         continue;
-                    osUTF8Slice tmp = data.SubUTF8(0, indx);
+                    osUTF8Slice tmp = XmlByteSlice(data, 0, indx);
                     if(osUTF8Slice.TryParseUUID(tmp, out UUID id) && id.IsNotZero())
                         GatheredUuids[id] = (sbyte)AssetType.Texture;
-                    data.SubUTF8Self(indx);
+                    data.MoveStart(indx);
                 }
             }
         }
