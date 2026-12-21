@@ -928,30 +928,33 @@ namespace OpenSim.Region.Framework.Scenes
         private int getxmlNode(osUTF8Slice data, out osUTF8Slice h)
         {
             h = data;
-            int st;
-            while ((st = data.IndexOf('<')) >= 0)
-            {
-                if (st > 0 && data[st - 1] == (byte)'\\')
-                    data.SubUTF8Self(st + 1);
-                break;
-            }
+        
+            int st = data.IndexOf('<');
+        
             if (st < 0)
                 return -1;
-            ++st;
-            int ed;
-            while ((ed = data.IndexOf('>')) >= 0)
-            {
-                if (data[st - 1] == (byte)'\\')
-                    data.SubUTF8Self(st + 1);
-                break;
-            }
-            if (ed < 0)
-                return -1;
-            h = data.SubUTF8(st, ed - st);
+        
+            int ed = st + 1;
+            int length = data.Length;
+        
+            while (ed < length && data[ed] != (byte)'>')
+                ++ed;
+        
+            if (ed >= length || ed == st + 1)
+                throw new System.IO.InvalidDataException(
+                    "Invalid or incomplete XML node");
+        
+            h = data.SubUTF8(st + 1, ed - st - 1);
             h.SelfTrim();
-            ++ed;
-            data.SubUTF8Self(ed);
-            return ed;
+        
+            int consumed = ed + 1;
+            data.SubUTF8Self(consumed);
+        
+            if (data.Length >= length)
+                throw new System.IO.InvalidDataException(
+                    "XML parser failed to advance");
+        
+            return consumed;
         }
 
         private bool TryGetxmlUUIDValue(osUTF8Slice data, out UUID id)
@@ -1041,8 +1044,20 @@ namespace OpenSim.Region.Framework.Scenes
         {
             osUTF8Slice data = new(sceneObjectAsset.Data);
 
-            while (getxmlNode(data, out osUTF8Slice nodeName) > 0)
+            while (data.Length > 0)
             {
+                int previousLength = data.Length;
+            
+                if (getxmlNode(data, out osUTF8Slice nodeName) <= 0)
+                    break;
+            
+                if (data.Length >= previousLength)
+                {
+                    throw new System.IO.InvalidDataException(
+                        $"XML dependency parser stalled on asset " +
+                        $"{sceneObjectAsset.ID}");
+                }
+
                 if (nodeName.StartsWith((byte)'/'))
                     continue;
                 if (nodeName.StartsWith(SOPAnimsB))
@@ -1069,7 +1084,7 @@ namespace OpenSim.Region.Framework.Scenes
                                         GatheredUuids[id] = (sbyte)AssetType.Animation;
                                     }
                                     pos += 16;
-                                    int strlen = data[pos++];
+                                    int strlen = abytes[pos++];
                                     pos += strlen;
                                 }
                             }
