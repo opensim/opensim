@@ -928,25 +928,15 @@ namespace OpenSim.Region.Framework.Scenes
         private int getxmlNode(osUTF8Slice data, out osUTF8Slice h)
         {
             h = data;
-            int st;
-            while ((st = data.IndexOf('<')) >= 0)
-            {
-                if (st > 0 && data[st - 1] == (byte)'\\')
-                    data.SubUTF8Self(st + 1);
-                break;
-            }
+            int st = data.IndexOf((byte)'<');
             if (st < 0)
                 return -1;
+
             ++st;
-            int ed;
-            while ((ed = data.IndexOf('>')) >= 0)
-            {
-                if (data[st - 1] == (byte)'\\')
-                    data.SubUTF8Self(st + 1);
-                break;
-            }
+            int ed = data.IndexOf((byte)'>', st);
             if (ed < 0)
                 return -1;
+
             h = data.SubUTF8(st, ed - st);
             h.SelfTrim();
             ++ed;
@@ -1069,7 +1059,7 @@ namespace OpenSim.Region.Framework.Scenes
                                         GatheredUuids[id] = (sbyte)AssetType.Animation;
                                     }
                                     pos += 16;
-                                    int strlen = data[pos++];
+                                    int strlen = abytes[pos++];
                                     pos += strlen;
                                 }
                             }
@@ -1290,10 +1280,9 @@ namespace OpenSim.Region.Framework.Scenes
         private void RecordMaterialAssetUuids(AssetBase materialAsset)
         {
             osUTF8Slice data = new(materialAsset.Data);
+
             while (getxmlNode(data, out osUTF8Slice header) > 0)
             {
-                if (header.StartsWith((byte)'/'))
-                    continue;
                 if (header.StartsWith(uuidB))
                 {
                     if(header.EndsWith((byte)'/'))
