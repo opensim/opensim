@@ -174,7 +174,7 @@ namespace OpenSim.Region.CoreModules.World.Land
             m_scene.EventManager.OnAvatarEnteringNewParcel += EventManagerOnAvatarEnteringNewParcel;
             m_scene.EventManager.OnClientMovement += EventManagerOnClientMovement;
             m_scene.EventManager.OnValidateLandBuy += EventManagerOnValidateLandBuy;
-            m_scene.EventManager.OnLandBuyTransfer += EventManagerOnLandBuy;
+            m_scene.EventManager.OnLandBuyTransfer += EventManagerOnLandBuyTransfer;
             m_scene.EventManager.OnNewClient += EventManagerOnNewClient;
             m_scene.EventManager.OnMakeChildAgent += EventMakeChildAgent;
             m_scene.EventManager.OnSignificantClientMovement += EventManagerOnSignificantClientMovement;
@@ -1759,7 +1759,7 @@ namespace OpenSim.Region.CoreModules.World.Land
         // every OnLandBuy handler, so a money module that charges in OnLandBuy has set amountDebited by then.
         // The land used to go once validated, whether or not the money module charged.
 
-        public void EventManagerOnLandBuy(Object o, EventManager.LandBuyArgs e)
+        public void EventManagerOnLandBuyTransfer(Object o, EventManager.LandBuyArgs e)
         {
             if (e.economyValidated && e.landValidated && (e.parcelPrice <= 0 || e.amountDebited >= e.parcelPrice))
             {
