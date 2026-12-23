@@ -53,7 +53,7 @@ namespace OpenSim.Region.ClientStack.LindenUDP
         }
 
         private static readonly ILog m_log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
-        private bool m_shuttingdown;
+        private volatile bool m_shuttingdown;
         private AssetBase m_missingImage;
         private IAssetService m_assetCache;
         private IJ2KDecoder m_j2kDecodeModule;
@@ -66,7 +66,7 @@ namespace OpenSim.Region.ClientStack.LindenUDP
         /// <summary>
         /// Used to control thread access to the priority queue.
         /// </summary>
-        private object m_syncRoot = new object();
+        private readonly object m_syncRoot = new object();
 
         /// <summary>
         /// Client served by this image manager
@@ -185,6 +185,9 @@ namespace OpenSim.Region.ClientStack.LindenUDP
 
         public bool HasUpdates()
         {
+            if (m_shuttingdown)
+                return false;
+
             J2KImage image = GetHighestPriorityImage();
 
             return image != null && image.IsDecoded;
@@ -229,7 +232,8 @@ namespace OpenSim.Region.ClientStack.LindenUDP
 //            if (packetsSent != 0)
 //                m_log.DebugFormat("[LL IMAGE MANAGER]: Processed {0} packets from image queue", packetsSent);
 
-            return m_priorityQueue.Count > 0;
+              lock (m_syncRoot)
+                return m_priorityQueue.Count > 0;
         }
 
         /// <summary>
@@ -248,7 +252,7 @@ namespace OpenSim.Region.ClientStack.LindenUDP
         {
             int requestsDeleted;
 
-            lock (m_priorityQueue)
+            lock (m_syncRoot)
             {
                 requestsDeleted = m_priorityQueue.Count;
 
@@ -266,7 +270,7 @@ namespace OpenSim.Region.ClientStack.LindenUDP
         /// <returns></returns>
         public J2KImage[] GetImages()
         {
-            lock (m_priorityQueue)
+            lock (m_syncRoot)
                 return m_priorityQueue.ToArray();
         }
 
