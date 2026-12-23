@@ -956,6 +956,7 @@ namespace OpenSim.Region.ClientStack.LindenUDP
                 lineout[lineSize + n] = total * oosob;
             }
         }
+        */
 
         //not in use, and still not fixed
         /*
