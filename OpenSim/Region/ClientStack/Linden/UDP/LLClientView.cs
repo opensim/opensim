@@ -5807,7 +5807,7 @@ namespace OpenSim.Region.ClientStack.LindenUDP
 
         void HandleQueueEmpty(ThrottleOutPacketTypeFlags categories)
         {
-            if (!IsActive || m_scene is null)
+            if (m_scene is null)
                 return;
 
             if ((categories & ThrottleOutPacketTypeFlags.Task) != 0)
@@ -5827,7 +5827,7 @@ namespace OpenSim.Region.ClientStack.LindenUDP
 
         internal bool HandleHasUpdates(ThrottleOutPacketTypeFlags categories)
         {
-            if (!IsActive || m_scene is null)
+            if (m_scene is null)
                 return false;
 
             if ((categories & ThrottleOutPacketTypeFlags.Task) != 0)
