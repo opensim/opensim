@@ -1152,6 +1152,9 @@ namespace OpenSim.Region.PhysicsModule.ubOde
                 // clear residuals
                 UBOdeNative.BodySetAngularVel(Body, 0f, 0f, 0f);
                 UBOdeNative.BodySetLinearVel(Body, 0f, 0f, 0f);
+                // hold it where it rests: an avatar made standing still (an NPC) may never have set this, and would be
+                // pulled towards <0,0,0>
+                _zeroPosition = _position;
                 _zeroFlag = true;
                 UBOdeNative.BodyEnable(Body);
             }
