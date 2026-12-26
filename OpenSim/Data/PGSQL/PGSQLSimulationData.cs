@@ -1996,28 +1996,48 @@ namespace OpenSim.Data.PGSQL
             }
         }
 
+        /// <summary>
+        /// Replaces all spawn points for a region atomically inside a single transaction.
+        /// </summary>
+        /// <param name="rs">Region settings containing the target <c>RegionUUID</c> and spawn points.</param>
+        /// <remarks>
+        /// Deletes existing rows for the region and re-inserts the current set on one connection so partial
+        /// updates cannot leak if an insert fails.
+        /// </remarks>
+        /// <exception cref="Npgsql.NpgsqlException">
+        /// Thrown when opening the connection, executing statements, or committing the transaction fails.
+        /// </exception>
         private void SaveSpawnPoints(RegionSettings rs)
         {
-            string sql = @"DELETE FROM spawn_points WHERE ""RegionUUID"" = :RegionUUID";
             using (NpgsqlConnection conn = new NpgsqlConnection(m_connectionString))
-            using (NpgsqlCommand cmd = new NpgsqlCommand(sql, conn))
             {
-                cmd.Parameters.Add(_Database.CreateParameter("RegionUUID", rs.RegionUUID));
                 conn.Open();
-                cmd.ExecuteNonQuery();
-            }
-            foreach (SpawnPoint p in rs.SpawnPoints())
-            {
-                sql = @"INSERT INTO spawn_points (""RegionUUID"", ""Yaw"", ""Pitch"", ""Distance"") VALUES (:RegionUUID, :Yaw, :Pitch, :Distance)";
-                using (NpgsqlConnection conn = new NpgsqlConnection(m_connectionString))
-                using (NpgsqlCommand cmd = new NpgsqlCommand(sql, conn))
+
+                using (NpgsqlTransaction tx = conn.BeginTransaction())
                 {
-                    cmd.Parameters.Add(_Database.CreateParameter("RegionUUID", rs.RegionUUID));
-                    cmd.Parameters.Add(_Database.CreateParameter("Yaw", p.Yaw));
-                    cmd.Parameters.Add(_Database.CreateParameter("Pitch", p.Pitch));
-                    cmd.Parameters.Add(_Database.CreateParameter("Distance", p.Distance));
-                    conn.Open();
-                    cmd.ExecuteNonQuery();
+                    string sql = @"DELETE FROM spawn_points WHERE ""RegionUUID"" = :RegionUUID";
+                    using (NpgsqlCommand deleteCmd = new NpgsqlCommand(sql, conn, tx))
+                    {
+                        deleteCmd.Parameters.Add(_Database.CreateParameter("RegionUUID", rs.RegionUUID));
+                        deleteCmd.ExecuteNonQuery();
+                    }
+
+                    sql = @"INSERT INTO spawn_points (""RegionUUID"", ""Yaw"", ""Pitch"", ""Distance"")
+                            VALUES (:RegionUUID, :Yaw, :Pitch, :Distance)";
+
+                    foreach (SpawnPoint p in rs.SpawnPoints())
+                    {
+                        using (NpgsqlCommand insertCmd = new NpgsqlCommand(sql, conn, tx))
+                        {
+                            insertCmd.Parameters.Add(_Database.CreateParameter("RegionUUID", rs.RegionUUID));
+                            insertCmd.Parameters.Add(_Database.CreateParameter("Yaw", p.Yaw));
+                            insertCmd.Parameters.Add(_Database.CreateParameter("Pitch", p.Pitch));
+                            insertCmd.Parameters.Add(_Database.CreateParameter("Distance", p.Distance));
+                            insertCmd.ExecuteNonQuery();
+                        }
+                    }
+
+                    tx.Commit();
                 }
             }
         }
