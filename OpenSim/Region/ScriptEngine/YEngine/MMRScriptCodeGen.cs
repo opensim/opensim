@@ -3887,7 +3887,7 @@ namespace OpenSim.Region.ScriptEngine.Yengine
             TokenDeclVar var = FindNamedVar(lVal, argsig);
             if(var == null)
             {
-                ErrorMsg(lVal, "undefined constant/function/variable " + lVal.name.val + ArgSigString(argsig));
+                ErrorMsg(lVal, DescribeUndefinedName(lVal, argsig));
                 return new CompValuVoid(lVal);
             }
 
@@ -5955,6 +5955,153 @@ namespace OpenSim.Region.ScriptEngine.Yengine
             return null;
         }
 
+
+        /**
+         * @brief Build a helpful message for a name that FindNamedVar() could not resolve.
+         *        Tells apart a misspelled name, a real function called with the wrong
+         *        inputs, and a function/variable mix-up.
+         * @param lVal = the name that could not be resolved
+         * @param argsig = null: it was used as a variable
+         *                 else: it was called with these argument types
+         */
+        public string DescribeUndefinedName(TokenLValName lVal, TokenType[] argsig)
+        {
+            string name = lVal.name.val;
+            bool isCall = argsig != null;
+            int bestDistance = MaxTypoDistance(name.Length) + 1;
+            string bestName = null;
+            bool isVariable = false;
+            List<string> usages = new();
+
+            void Consider(string candidate)
+            {
+                // on a tie the first one seen wins, so the script's own names beat built-in ones
+                int distance = TypoDistance(name, candidate);
+                if(distance < bestDistance)
+                {
+                    bestDistance = distance;
+                    bestName = candidate;
+                }
+            }
+
+            void ConsiderAll(VarDict vars, string prefix)
+            {
+                foreach(TokenDeclVar var in vars)
+                {
+                    string candidate = var.name?.val;
+                    if((candidate == null) || candidate.StartsWith('$') || !candidate.StartsWith(prefix, StringComparison.Ordinal))
+                        continue;
+
+                    bool isFunction = var.argDecl != null;
+                    if(candidate == name)
+                    {
+                        if(isFunction)
+                            usages.Add(UsageString(var));
+                        else
+                            isVariable = true;
+                    }
+                    else if(isFunction == isCall)
+                        Consider(candidate);
+                }
+            }
+
+            for(VarDict vars = lVal.stack; vars != null; vars = vars.outerVarDict)
+            {
+                ConsiderAll(vars, string.Empty);
+                for(TokenDeclSDTypeClass baseClass = vars.thisClass?.extends; baseClass != null; baseClass = baseClass.extends)
+                    ConsiderAll(baseClass.members, string.Empty);
+            }
+
+            // standard LSL functions first, so they win ties against the os... extensions
+            ConsiderAll(TokenDeclInline.inlineFunctions, "ll");
+            ConsiderAll(TokenDeclInline.inlineFunctions, "os");
+
+            if(isCall)
+                isVariable |= ScriptConst.Lookup(name) != null;
+            else
+            {
+                foreach(string constant in ScriptConst.scriptConstants.Keys)
+                {
+                    if(!constant.StartsWith("XMR", StringComparison.Ordinal))
+                        Consider(constant);
+                }
+            }
+
+            if(usages.Count > 0)
+            {
+                string expected = string.Join(" or ", usages);
+                if(!isCall)
+                    return $"\"{name}\" is a function, so it needs parentheses: {expected}";
+                string given = (argsig.Length == 0) ? "no inputs" : ArgSigString(argsig);
+                return $"\"{name}\" exists, but not with these inputs. It expects: {expected}. You gave it: {given}";
+            }
+            if(isCall && isVariable)
+                return $"\"{name}\" is a variable, not a function, so it can't be called with parentheses";
+
+            string kind = isCall ? "a function" : "a variable";
+            if(bestName != null)
+                return $"I don't know {kind} named \"{name}\". Did you mean \"{bestName}\"?";
+            if(isCall)
+                return $"I don't know {kind} named \"{name}\". Check the spelling";
+            return $"I don't know {kind} named \"{name}\". Check the spelling, and that it is declared before this line";
+        }
+
+        /**
+         * @brief Show how a function is called, eg, llSay(integer channelID, string text)
+         */
+        private static string UsageString(TokenDeclVar func)
+        {
+            TokenDeclVar[] args = func.argDecl.vars;
+            string[] parts = new string[args.Length];
+            for(int i = 0; i < args.Length; i++)
+                parts[i] = args[i].type.ToString() + " " + args[i].name.val;
+            return func.name.val + "(" + string.Join(", ", parts) + ")";
+        }
+
+        /**
+         * @brief How many typing mistakes to forgive when guessing what a name was meant to be.
+         *        Short names get less, as nearly everything is close to them.
+         */
+        private static int MaxTypoDistance(int length)
+        {
+            return length switch
+            {
+                <= 2 => 0,
+                <= 4 => 1,
+                <= 8 => 2,
+                _ => 3
+            };
+        }
+
+        /**
+         * @brief Count the typing mistakes between two names, ignoring case: letters
+         *        added, dropped, changed, or two neighbours swapped.
+         */
+        private static int TypoDistance(string a, string b)
+        {
+            a = a.ToLowerInvariant();
+            b = b.ToLowerInvariant();
+
+            int[] beforeLast = new int[b.Length + 1];
+            int[] last = new int[b.Length + 1];
+            int[] current = new int[b.Length + 1];
+            for(int j = 0; j <= b.Length; j++)
+                last[j] = j;
+
+            for(int i = 1; i <= a.Length; i++)
+            {
+                current[0] = i;
+                for(int j = 1; j <= b.Length; j++)
+                {
+                    int change = last[j - 1] + ((a[i - 1] == b[j - 1]) ? 0 : 1);
+                    current[j] = Math.Min(change, Math.Min(last[j], current[j - 1]) + 1);
+                    if((i > 1) && (j > 1) && (a[i - 1] == b[j - 2]) && (a[i - 2] == b[j - 1]))
+                        current[j] = Math.Min(current[j], beforeLast[j - 2] + 1);
+                }
+                (beforeLast, last, current) = (last, current, beforeLast);
+            }
+            return last[b.Length];
+        }
 
         /**
          * @brief Find a member of an interface.
