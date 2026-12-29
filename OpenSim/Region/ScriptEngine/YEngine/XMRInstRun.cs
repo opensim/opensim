@@ -164,7 +164,7 @@ namespace OpenSim.Region.ScriptEngine.Yengine
                                 {
                                     EventParams evt2 = lln2.Value;
                                     m_eventCodeMap.TryGetValue(evt2.EventName, out ScriptEventCode evc2);
-                                    if((evc2 != ScriptEventCode.state_entry) && (evc2 != ScriptEventCode.attach))
+                                    if ((evc2 != ScriptEventCode.state_entry) && (evc2 != ScriptEventCode.attach))
                                         break;
                                 }
                                 if(lln2 is null)
@@ -561,25 +561,18 @@ namespace OpenSim.Region.ScriptEngine.Yengine
         private void SendScriptErrorMessage(Exception e, ScriptEventCode ev)
         {
             bool toowner = e is OutOfHeapException || e is OutOfStackException;
-            string evMessage = e.Message;
-            if (evMessage is not null && evMessage.StartsWith("(OWNER)"))
+            string desc;
+            if (e.Message is not null && e.Message.StartsWith("(OWNER)"))
             {
-                evMessage = evMessage[7..];
+                desc = DescribeScriptError(e, e.Message[7..]);
                 toowner = true;
             }
+            else
+                desc = DescribeScriptError(e, e.Message);
 
-            StringBuilder msg = new();
-            msg.Append(DescribeScriptError(e, evMessage));
-            msg.Append(" (at <");
             Vector3 pos = m_Part.AbsolutePosition;
-            msg.Append((int)Math.Floor(pos.X));
-            msg.Append(',');
-            msg.Append((int)Math.Floor(pos.Y));
-            msg.Append(',');
-            msg.Append((int)Math.Floor(pos.Z));
-            msg.Append(">)\n");
+            string msgst = desc + $" (at <{pos.X:0.0}, {pos.Y:0.0}, {pos.Z:0.0}>)\n";
 
-            string msgst = msg.ToString();
             if (msgst.Length > 1000)
                 msgst = msgst[..1000];
 
@@ -587,7 +580,7 @@ namespace OpenSim.Region.ScriptEngine.Yengine
             {
                 ScenePresence sp = m_Engine.World.GetScenePresence(m_Part.OwnerID);
                 if (sp != null && !sp.IsNPC)
-                    m_Engine.World.SimChatToAgent(m_Part.OwnerID, Utils.StringToBytes(msgst), 0x7FFFFFFF, m_Part.AbsolutePosition,
+                    m_Engine.World.SimChatToAgent(m_Part.OwnerID, Utils.StringToBytes(msgst), 0x7FFFFFFF, pos,
                                                            m_Part.Name, m_Part.UUID, false);
             }
             else
@@ -597,7 +590,7 @@ namespace OpenSim.Region.ScriptEngine.Yengine
                                                            m_Part.Name, m_Part.UUID, false);
             m_log.Debug(string.Format(
                 "[SCRIPT ERROR]: {0} (at event {1}, part {2} {3} at {4} in {5})",
-                DescribeScriptError(e, evMessage),
+                desc,
                 ev.ToString(),
                 m_Part.Name,
                 m_Part.UUID,
@@ -681,10 +674,18 @@ namespace OpenSim.Region.ScriptEngine.Yengine
             const int maxLines = 30;
             if (e.StackTrace is null)
                 return string.Empty;
-            string[] lines = XMRExceptionStackString(e).Split('\n');
-            if (lines.Length <= maxLines)
-                return string.Join('\n', lines);
-            return string.Join('\n', lines, 0, maxLines) + $"\n  ... and {lines.Length - maxLines} more";
+            int i = 0;
+            int indx = 0;
+            while ((indx = e.StackTrace.IndexOf('\n', indx)) >= 0)
+            {
+                i++;
+                if (i >= maxLines || indx == e.StackTrace.Length - 1)
+                    break;
+                indx++;
+            }
+            if (i < maxLines || indx == e.StackTrace.Length - 1)
+                return e.StackTrace;
+            return e.StackTrace[..indx] + "...\n";
         }
 
         /**
@@ -755,9 +756,9 @@ namespace OpenSim.Region.ScriptEngine.Yengine
                     }
                     goto checkstate;
 
-                 // It was just removed from the sleep queue and is about to be put
-                 // on the yield queue (ie, is being woken up).
-                 // Let that thread complete transition and try again.
+                // It was just removed from the sleep queue and is about to be put
+                // on the yield queue (ie, is being woken up).
+                // Let that thread complete transition and try again.
                 case XMRInstState.REMDFROMSLPQ:
                     Sleep(10);
                     goto checkstate;
