@@ -571,7 +571,7 @@ namespace OpenSim.Region.ScriptEngine.Yengine
                 desc = DescribeScriptError(e, e.Message);
 
             Vector3 pos = m_Part.AbsolutePosition;
-            string msgst = desc + $" (at <{pos.X:0.0}, {pos.Y:0.0}, {pos.Z:0.0}>)\n";
+            string msgst = $"{desc} (at <{pos.X:0.0}, {pos.Y:0.0}, {pos.Z:0.0}>)\n";
 
             if (msgst.Length > 1000)
                 msgst = msgst[..1000];
