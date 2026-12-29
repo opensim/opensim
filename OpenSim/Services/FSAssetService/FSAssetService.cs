@@ -208,6 +208,8 @@ namespace OpenSim.Services.FSAssetService
                             });
                 }
 
+                DeleteOldSpoolTempFiles(spoolTmp);
+
                 if(m_WriterThread == null)
                 {
                     m_WriterThread = new Thread(Writer);
@@ -298,8 +300,15 @@ namespace OpenSim.Services.FSAssetService
                 string diskFile = Path.Combine(m_FSBase, HashToFile(hash));
                 try
                 {
-                    if (MakeDirectoryFor(diskFile))
-                        WriteStoreFile(files[i], diskFile + ".gz");
+                    byte[] data = File.ReadAllBytes(files[i]);
+                    if (!HashMatches(data, hash) && StoreCopyMatches(hash))
+                    {
+                        // The spool copy is damaged and the store already holds the content: keep the store's copy.
+                        m_log.WarnFormat("[FSASSETS]: {0} does not match its hash; the intact copy in the store is kept", files[i]);
+                        File.Delete(files[i]);
+                    }
+                    else if (MakeDirectoryFor(diskFile))
+                        WriteStoreFile(data, files[i], diskFile + ".gz");
                     else
                         failed++;
                 }
@@ -327,14 +336,28 @@ namespace OpenSim.Services.FSAssetService
         }
 
         /// <summary>
-        /// Writes the compressed copy of <paramref name="spoolFile"/> to a temporary file beside
-        /// <paramref name="storeFile"/>, forces it to disk and renames it into place, then deletes the spool copy.
-        /// The store file is never left part written by a full disk or a crash: AssetExists counts any file as
-        /// stored, so Store would never write that asset again and its content would be lost.
+        /// Whether <paramref name="data"/> is the content whose SHA-256 is <paramref name="hash"/>, or that content
+        /// followed by the NUL Store ends an object with. The writer does not know an asset's type.
         /// </summary>
-        private static void WriteStoreFile(string spoolFile, string storeFile)
+        private static bool HashMatches(byte[] data, string hash)
         {
-            byte[] data = File.ReadAllBytes(spoolFile);
+            return FileContentMatches(data, hash, (sbyte)AssetType.Object, false);
+        }
+
+        /// <summary>Whether the store's own copy for <paramref name="hash"/>, not the spool's, holds that content.</summary>
+        private bool StoreCopyMatches(string hash)
+        {
+            byte[] data = ReadStoreFile(hash, out _, out _);
+            return data != null && HashMatches(data, hash);
+        }
+
+        /// <summary>
+        /// Writes the compressed copy of <paramref name="data"/>, read from <paramref name="spoolFile"/>, to a temporary
+        /// file beside <paramref name="storeFile"/>, forces it to disk and renames it into place, so the store file is
+        /// never seen part written, even after a crash or a full disk. Then deletes the spool copy.
+        /// </summary>
+        private static void WriteStoreFile(byte[] data, string spoolFile, string storeFile)
+        {
             string tempFile = storeFile + "." + Environment.ProcessId + ".tmp";
             try
             {
@@ -455,15 +478,10 @@ namespace OpenSim.Services.FSAssetService
             }
         }
 
-        private bool AssetExists(string hash)
+        /// <summary>Whether the store holds the content for <paramref name="hash"/>, undamaged.</summary>
+        private bool AssetExists(string hash, sbyte type)
         {
-            string s = HashToFile(hash);
-            string diskFile = Path.Combine(m_FSBase, s);
-
-            if (File.Exists(diskFile + ".gz") || File.Exists(diskFile))
-                return true;
-
-            return false;
+            return GetCheckedFsData(hash, type) != null;
         }
 
         public virtual bool[] AssetsExist(string[] ids)
@@ -529,8 +547,8 @@ namespace OpenSim.Services.FSAssetService
             newAsset.Metadata = metadata;
             try
             {
-                newAsset.Data = GetFsData(hash);
-                if (newAsset.Data.Length == 0)
+                newAsset.Data = GetCheckedFsData(hash, metadata.Type);
+                if (newAsset.Data == null)
                 {
                     AssetBase asset = null;
                     if (m_FallbackService != null)
@@ -606,10 +624,11 @@ namespace OpenSim.Services.FSAssetService
         public virtual byte[] GetData(string id)
         {
             string hash;
-            if (m_DataConnector.Get(id, out hash) == null)
+            AssetMetadata metadata = m_DataConnector.Get(id, out hash);
+            if (metadata == null)
                 return null;
 
-            return GetFsData(hash);
+            return GetCheckedFsData(hash, metadata.Type);
         }
 
         public bool Get(string id, Object sender, AssetRetrieved handler)
@@ -621,67 +640,169 @@ namespace OpenSim.Services.FSAssetService
             return true;
         }
 
+        /// <summary>
+        /// The bytes of the file for <paramref name="hash"/> as they are on disk, unchecked: empty when there is no
+        /// file that can be read. <see cref="GetCheckedFsData"/> answers only content that matches the hash.
+        /// </summary>
         public byte[] GetFsData(string hash)
         {
-            string spoolFile = Path.Combine(m_SpoolDirectory, hash + ".asset");
+            return ReadFsFile(hash, out _, out _) ?? Array.Empty<byte>();
+        }
 
-            if (File.Exists(spoolFile))
+        /// <summary>The SHA-256 of no bytes: the hash of an asset that really is empty.</summary>
+        private static readonly string m_emptyHash = Util.SHA256Hash(Array.Empty<byte>());
+
+        /// <summary>
+        /// The content of the asset whose row names <paramref name="hash"/>, or null when its file does not hold it:
+        /// there is no file, it cannot be read, or what it holds does not match the hash (an empty file, a file cut
+        /// short, any other damage). An asset whose hash is that of no bytes needs no file.
+        /// </summary>
+        private byte[] GetCheckedFsData(string hash, sbyte type)
+        {
+            if (string.IsNullOrEmpty(hash))
+                return null;
+
+            if (string.Equals(hash, m_emptyHash, StringComparison.OrdinalIgnoreCase))
+                return Array.Empty<byte>();
+
+            // The copy waiting in the spool is read whole. One that does not match does not hide the store's copy.
+            string file = SpoolFile(hash);
+            byte[] data = ReadSpoolFile(file);
+            if (data != null)
+            {
+                if (FileContentMatches(data, hash, type, true))
+                    return data;
+                m_log.WarnFormat("[FSASSETS]: {0} holds {1} bytes that do not match hash {2}; reading the store's copy",
+                        file, data.Length, hash);
+            }
+
+            data = ReadStoreFile(hash, out file, out bool whole);
+            if (data == null)
+                return null;
+
+            if (FileContentMatches(data, hash, type, whole))
+                return data;
+
+            m_log.WarnFormat("[FSASSETS]: {0} holds {1} bytes that do not match hash {2}; assets with that hash are answered as missing until their content is stored again",
+                    file, data.Length, hash);
+            return null;
+        }
+
+        /// <summary>
+        /// Whether <paramref name="data"/>, read from a file, is the content whose SHA-256 is <paramref name="hash"/>.
+        /// Store writes an object as its XML cleaned by SanitizeXml and ending in a NUL, while its hash is that of the
+        /// bytes it was given, so an object also matches without its last NUL, or else when the file was read
+        /// <paramref name="whole"/>.
+        /// </summary>
+        private static bool FileContentMatches(byte[] data, string hash, sbyte type, bool whole)
+        {
+            if (string.Equals(Util.SHA256Hash(data), hash, StringComparison.OrdinalIgnoreCase))
+                return true;
+
+            if (type != (sbyte)AssetType.Object || data.Length == 0)
+                return false;
+
+            if (data[data.Length - 1] == 0 &&
+                    string.Equals(Util.SHA256Hash(data.AsSpan(0, data.Length - 1)), hash, StringComparison.OrdinalIgnoreCase))
+                return true;
+
+            return whole;
+        }
+
+        /// <summary>
+        /// Reads the file for <paramref name="hash"/>: the copy waiting in the spool, else the compressed file, else an
+        /// uncompressed one. Null when there is none or it cannot be read. <paramref name="whole"/> is false when the
+        /// read may hold only part of the file: a compressed file whose gzip trailer does not give the length read,
+        /// as when the file was cut short. An uncompressed file has no length to check.
+        /// </summary>
+        private byte[] ReadFsFile(string hash, out string file, out bool whole)
+        {
+            file = SpoolFile(hash);
+            byte[] content = ReadSpoolFile(file);
+            if (content != null)
+            {
+                whole = true;
+                return content;
+            }
+
+            return ReadStoreFile(hash, out file, out whole);
+        }
+
+        private string SpoolFile(string hash) => Path.Combine(m_SpoolDirectory, hash + ".asset");
+
+        /// <summary>The bytes of <paramref name="file"/> in the spool, or null when there is none or it cannot be read.</summary>
+        private static byte[] ReadSpoolFile(string file)
+        {
+            if (File.Exists(file))
             {
                 try
                 {
-                    byte[] content = File.ReadAllBytes(spoolFile);
-
-                    return content;
+                    return File.ReadAllBytes(file);
                 }
                 catch
                 {
+                    // The writer may have just moved it into the store.
                 }
             }
+            return null;
+        }
 
-            string file = HashToFile(hash);
-            string diskFile = Path.Combine(m_FSBase, file);
+        /// <summary>
+        /// Reads the store's copy for <paramref name="hash"/>, leaving the spool aside: the compressed file, else an
+        /// uncompressed one. Null and <paramref name="whole"/> as for <see cref="ReadFsFile"/>.
+        /// </summary>
+        private byte[] ReadStoreFile(string hash, out string file, out bool whole)
+        {
+            whole = false;
+            string diskFile = Path.Combine(m_FSBase, HashToFile(hash));
 
-            if (File.Exists(diskFile + ".gz"))
+            file = diskFile + ".gz";
+            if (File.Exists(file))
             {
                 try
                 {
-                    using (GZipStream gz = new GZipStream(new FileStream(diskFile + ".gz", FileMode.Open, FileAccess.Read), CompressionMode.Decompress))
+                    using (FileStream fs = new FileStream(file, FileMode.Open, FileAccess.Read))
+                    using (MemoryStream ms = new MemoryStream())
                     {
-                        using (MemoryStream ms = new MemoryStream())
+                        using (GZipStream gz = new GZipStream(fs, CompressionMode.Decompress, true))
+                            gz.CopyTo(ms);
+
+                        // A gzip file ends with the length of what it holds, modulo 2^32. A file cut short ends
+                        // somewhere else, and unpacks without an error to the part that is left.
+                        if (fs.Length >= 18)
                         {
-                            byte[] data = new byte[32768];
-                            int bytesRead;
-
-                            do
-                            {
-                                bytesRead = gz.Read(data, 0, 32768);
-                                if (bytesRead > 0)
-                                    ms.Write(data, 0, bytesRead);
-                            } while (bytesRead > 0);
-
-                            return ms.ToArray();
+                            byte[] trailer = new byte[4];
+                            fs.Seek(-4, SeekOrigin.End);
+                            fs.ReadExactly(trailer, 0, 4);
+                            whole = System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(trailer) == (uint)ms.Length;
                         }
+                        return ms.ToArray();
                     }
                 }
-                catch (Exception)
+                catch (Exception e)
                 {
-                    return Array.Empty<byte>();
+                    m_log.WarnFormat("[FSASSETS]: Could not read {0}: {1}", file, e.Message);
+                    return null;
                 }
             }
-            else if (File.Exists(diskFile))
+
+            file = diskFile;
+            if (File.Exists(file))
             {
                 try
                 {
-                    byte[] content = File.ReadAllBytes(diskFile);
-
+                    byte[] content = File.ReadAllBytes(file);
+                    whole = true;
                     return content;
                 }
-                catch
+                catch (Exception e)
                 {
+                    m_log.WarnFormat("[FSASSETS]: Could not read {0}: {1}", file, e.Message);
+                    return null;
                 }
             }
-            return Array.Empty<byte>();
 
+            return null;
         }
 
         public virtual string Store(AssetBase asset)
@@ -712,12 +833,15 @@ namespace OpenSim.Services.FSAssetService
                 asset.Description = assetDescription;
             }
 
-            if (!AssetExists(hash))
+            // A file that is missing or damaged is written again from this content. A spool copy that does not match
+            // is replaced even when the store's copy is intact, as the writer would otherwise move it into the store.
+            string tempFile = Path.Combine(Path.Combine(m_SpoolDirectory, "spool"), hash + ".asset");
+            string finalFile = SpoolFile(hash);
+            byte[] spooled = ReadSpoolFile(finalFile);
+            bool spoolDamaged = spooled != null && !FileContentMatches(spooled, hash, asset.Type, true);
+            if (spoolDamaged || !AssetExists(hash, asset.Type))
             {
-                string tempFile = Path.Combine(Path.Combine(m_SpoolDirectory, "spool"), hash + ".asset");
-                string finalFile = Path.Combine(m_SpoolDirectory, hash + ".asset");
-
-                if (!File.Exists(finalFile))
+                if (spoolDamaged || !File.Exists(finalFile))
                 {
                     // Deal with bug introduced in Oct. 20 (1eb3e6cc43e2a7b4053bc1185c7c88e22356c5e8)
                     // Fix bad assets before storing on this server
@@ -727,13 +851,9 @@ namespace OpenSim.Services.FSAssetService
                         asset.Data = Utils.StringToBytes(xml);
                     }
 
-                    FileStream fs = File.Create(tempFile);
-
-                    fs.Write(asset.Data, 0, asset.Data.Length);
-
-                    fs.Close();
-
-                    File.Move(tempFile, finalFile);
+                    // Without its file the asset cannot be served: no row is written for it.
+                    if (!WriteSpoolFile(asset.Data, tempFile, finalFile))
+                        return UUID.Zero.ToString();
                 }
             }
 
@@ -768,6 +888,54 @@ namespace OpenSim.Services.FSAssetService
             else
             {
                 return asset.ID;
+            }
+        }
+
+        /// <summary>
+        /// Writes <paramref name="data"/> to the spool as <paramref name="spoolFile"/>, where the writer takes it to the
+        /// store. It is written to a temporary file in the spool's own folder, named after <paramref name="tempFile"/>
+        /// and not ending in .asset, forced to disk and renamed into place, so the writer never takes a file part
+        /// written. A write that fails, as on a full disk, leaves no file behind and answers false.
+        /// </summary>
+        private static bool WriteSpoolFile(byte[] data, string tempFile, string spoolFile)
+        {
+            // Unique, as two stores of the same content can run at once.
+            string partFile = tempFile + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            try
+            {
+                using (FileStream fs = new FileStream(partFile, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                {
+                    fs.Write(data, 0, data.Length);
+                    fs.Flush(true);
+                }
+                // The same hash is the same content, so a spool file another store wrote meanwhile can be replaced.
+                File.Move(partFile, spoolFile, true);
+                return true;
+            }
+            catch (Exception e)
+            {
+                try { File.Delete(partFile); } catch { /* the write's error is the one to report */ }
+                m_log.ErrorFormat("[FSASSETS]: Could not write {0} to the spool, the asset is not stored: {1}", spoolFile, e.Message);
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Deletes the temporary files a crash left in the spool. Only old ones: another instance may be writing one now.
+        /// </summary>
+        private static void DeleteOldSpoolTempFiles(string directory)
+        {
+            foreach (string file in Directory.GetFiles(directory, "*.tmp"))
+            {
+                try
+                {
+                    if (File.GetLastWriteTimeUtc(file) < DateTime.UtcNow.AddHours(-1))
+                        File.Delete(file);
+                }
+                catch (Exception e)
+                {
+                    m_log.WarnFormat("[FSASSETS]: Could not delete {0}: {1}", file, e.Message);
+                }
             }
         }
 
