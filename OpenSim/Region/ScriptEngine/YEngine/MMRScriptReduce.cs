@@ -6372,7 +6372,7 @@ namespace OpenSim.Region.ScriptEngine.Yengine
             TokenDeclVar var = scg.FindNamedVar(this, argsig);
             if(var != null)
                 return var.type;
-            scg.ErrorMsg(name, "undefined name " + name.val + ScriptCodeGen.ArgSigString(argsig));
+            scg.ErrorMsg(name, scg.DescribeUndefinedName(this, argsig));
             return new TokenTypeVoid(name);
         }
 
