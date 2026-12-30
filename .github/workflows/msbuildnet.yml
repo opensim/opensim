@@ -11,7 +11,7 @@ jobs:
   build:
 
     if: github.repository == 'opensim/opensim'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     steps:
     - uses: actions/checkout@v4
     - name: shortsha
