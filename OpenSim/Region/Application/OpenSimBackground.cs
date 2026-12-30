@@ -66,9 +66,18 @@ namespace OpenSim
         /// </summary>
         public override void Shutdown()
         {
-            WorldHasComeToAnEnd.Set();
             m_log.Info("[OPENSIM MAIN]: World has come to an end");
-            base.Shutdown();
+
+            // Release the main thread only when the shutdown is done: it returns from Main, which can end the process
+            // before the scenes have saved their changed objects.
+            try
+            {
+                base.Shutdown();
+            }
+            finally
+            {
+                WorldHasComeToAnEnd.Set();
+            }
         }
     }
 }
