@@ -861,7 +861,10 @@ namespace OpenSim.Region.CoreModules.Framework.EntityTransfer
                                     }
                                 }
 
-                                base.HandleIncomingAttachments(sp, toadd);
+                                // Fetching the assets usually takes longer than the avatar's
+                                // arrival. So CompleteMovement has already run, and it didn't
+                                // start the scripts in these attachments. We start them here.
+                                sp.AddFetchedAttachments(toadd, () => base.HandleIncomingAttachments(sp, toadd));
 
                                 defsp = null;
                                 uuidGatherer = null;

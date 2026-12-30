@@ -2375,9 +2375,10 @@ namespace OpenSim.Region.Framework.Scenes
                 }
                 else
                 {
-                    if (m_attachments.Count > 0)
+                    List<SceneObjectGroup> attachments = GetAttachmentsToStartScripts();
+                    if (attachments.Count > 0)
                     {
-                        foreach (SceneObjectGroup sog in m_attachments)
+                        foreach (SceneObjectGroup sog in attachments)
                         {
                             sog.RootPart.ParentGroup.CreateScriptInstances(0, false, m_scene.DefaultScriptEngine, GetStateSource());
                             sog.ResumeScripts();
@@ -5317,6 +5318,61 @@ namespace OpenSim.Region.Framework.Scenes
         {
             lock (m_attachments)
                 return new List<SceneObjectGroup>(m_attachments);
+        }
+
+        // Normally, CompleteMovement starts the scripts in the avatar's attachments. But the
+        // attachments of a Hypergrid visitor are usually added *after* CompleteMovement, because
+        // first we have to fetch their assets from the visitor's grid (see HGEntityTransferModule),
+        // and that often finishes after CompleteMovement has already run. In that case, we start
+        // their scripts separately. That means that there are two places that start the attachment
+        // scripts, so we use this lock to make sure that each script is started exactly once.
+        private readonly object m_attachmentScriptsLock = new();
+        private bool m_attachmentScriptsStarted;    // whether CompleteMovement has run
+
+        /// <summary>
+        /// CompleteMovement calls this to get the attachments whose scripts it should start.
+        /// This also records that CompleteMovement has run, so that AddFetchedAttachments knows
+        /// that it should start the scripts in the attachments that it adds from now on.
+        /// </summary>
+        public List<SceneObjectGroup> GetAttachmentsToStartScripts()
+        {
+            lock (m_attachmentScriptsLock)
+            {
+                m_attachmentScriptsStarted = true;
+                return GetAttachments();
+            }
+        }
+
+        /// <summary>
+        /// Adds the attachments of a Hypergrid visitor, after their assets have been fetched.
+        /// If CompleteMovement has already run then we also start the attachments' scripts here.
+        /// (Otherwise, CompleteMovement will start them.)
+        /// </summary>
+        /// <param name="attachments">The attachments to add</param>
+        /// <param name="addToScene">A callback that adds them to the scene</param>
+        public void AddFetchedAttachments(List<SceneObjectGroup> attachments, Action addToScene)
+        {
+            bool startScripts;
+            lock (m_attachmentScriptsLock)
+            {
+                // We add the attachments while we hold the lock. So either CompleteMovement
+                // finds them and starts their scripts, or it has already run and we start them.
+                addToScene();
+                startScripts = m_attachmentScriptsStarted;
+            }
+
+            if (!startScripts)
+                return;
+
+            // The scene may have refused some of the attachments, so skip those
+            List<SceneObjectGroup> added = GetAttachments();
+            foreach (SceneObjectGroup sog in attachments)
+            {
+                if (!added.Contains(sog))
+                    continue;
+                sog.CreateScriptInstances(0, false, m_scene.DefaultScriptEngine, GetStateSource());
+                sog.ResumeScripts();
+            }
         }
 
         /// <summary>
