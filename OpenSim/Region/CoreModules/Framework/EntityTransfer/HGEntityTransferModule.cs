@@ -781,18 +781,19 @@ namespace OpenSim.Region.CoreModules.Framework.EntityTransfer
 
         public override bool HandleIncomingAttachments(ScenePresence sp, List<SceneObjectGroup> attachments)
         {
-            if (m_sceneRegionInfo.EstateSettings.IsBanned(sp.UUID))
+            UUID OwnerID = sp.UUID;
+            if (m_sceneRegionInfo.EstateSettings.IsBanned(OwnerID))
             {
                 m_log.DebugFormat(
                     "[HG TRANSFER MODULE]: Attachments of banned avatar {0} into {1}", sp.Name, m_sceneName);
                 return false;
             }
 
-            if (sp.UUID.IsZero() || m_scene.UserManagementModule.IsLocalGridUser(sp.UUID))
+            if (OwnerID.IsZero() || m_scene.UserManagementModule.IsLocalGridUser(OwnerID))
                 return base.HandleIncomingAttachments(sp, attachments);
 
             // foreign user
-            AgentCircuitData aCircuit = m_scene.AuthenticateHandler.GetAgentCircuitData(sp.UUID);
+            AgentCircuitData aCircuit = m_scene.AuthenticateHandler.GetAgentCircuitData(OwnerID);
             if (aCircuit != null)
             {
                 if ((aCircuit.teleportFlags & (uint)Constants.TeleportFlags.ViaHGLogin) == 0)
@@ -869,7 +870,7 @@ namespace OpenSim.Region.CoreModules.Framework.EntityTransfer
                                 uuidGatherer = null;
                                 toadd = null;
                             },
-                            sp.UUID.ToString());
+                            OwnerID.ToString());
                     }
                 }
             }
