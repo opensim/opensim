@@ -2042,6 +2042,7 @@ namespace OpenSim.Region.Framework.Scenes
             List<SceneObjectPart> childParts = new();
             List<SceneObjectPart> rootParts = new();
             List<SceneObjectGroup> affectedGroups = new();
+            List<SceneObjectPart> affectedParts = new();
             // Look them all up in one go, since that is comparatively expensive
             //
             Monitor.Enter(m_linkLock);
@@ -2058,6 +2059,7 @@ namespace OpenSim.Region.Framework.Scenes
                     if (!affectedGroups.Contains(parentSOG))
                     {
                         affectedGroups.Add(parentSOG);
+                        affectedParts.AddRange(parentSOG.Parts);
                         if(parentSOG.RootPart.PhysActor is not null)
                             parentSOG.RootPart.PhysActor.Building = true;
                     }
@@ -2151,6 +2153,16 @@ namespace OpenSim.Region.Framework.Scenes
                     g.TriggerScriptChangedEvent(Changed.LINK);
                     g.HasGroupChanged = true; // Persist
                     g.ScheduleGroupForFullUpdate();
+                }
+
+                // RemoveObject took every prim of the old linksets and their contents out of the database. Write the
+                // pieces back now: until the next backup, a region that stops would lose them all.
+                HashSet<SceneObjectGroup> pieces = new();
+                foreach (SceneObjectPart part in CollectionsMarshal.AsSpan(affectedParts))
+                {
+                    SceneObjectGroup piece = part.ParentGroup;
+                    if (piece is not null && !piece.IsDeleted && pieces.Add(piece))
+                        m_parentScene.ForceSceneObjectBackup(piece);
                 }
             }
             finally
